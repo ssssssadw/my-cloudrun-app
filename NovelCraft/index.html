@@ -278,6 +278,20 @@
       border-radius: 50%; background: var(--primary); border: 2px solid var(--bg);
     }
 
+    /* Wiki Novel Folders Bar */
+    .wiki-folder-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px;
+    }
+    .wiki-folder-card {
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      cursor: pointer; transition: border-color 120ms ease-out, background 120ms ease-out;
+    }
+    .wiki-folder-card:hover { border-color: var(--primary); }
+    .wiki-folder-card.active {
+      border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container);
+    }
+
     /* Admin Table */
     .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
@@ -462,33 +476,55 @@
     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
       <div>
         <h2 style="margin:0; font-size:22px;">설정 위키 &amp; 사건 연표</h2>
-        <p style="margin:4px 0 0; font-size:13px; color:var(--text-sub);">인물·세력·상태창/스킬·지명 설정과 회차별 타임라인을 통합 관리합니다.</p>
+        <p style="margin:4px 0 0; font-size:13px; color:var(--text-sub);">작품 폴더를 먼저 선택하거나 생성한 뒤, 해당 작품 폴더 안에 설정과 타임라인을 관리합니다.</p>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px;">
-        <button id="btn-open-entity-modal" class="btn btn-primary" type="button"><span class="material-symbols-outlined">add</span>새 설정 추가</button>
-        <button id="btn-open-timeline-modal" class="btn" type="button"><span class="material-symbols-outlined">event</span>연표 사건 추가</button>
+        <button id="btn-wiki-new-novel" class="btn btn-primary" type="button"><span class="material-symbols-outlined">create_new_folder</span>작품 폴더 추가</button>
       </div>
     </div>
 
-    <div id="wiki-filter-chips" class="chip-row">
-      <button class="chip active" data-wcat="전체">전체</button>
-      <button class="chip" data-wcat="세계관">세계관</button>
-      <button class="chip" data-wcat="인물">인물</button>
-      <button class="chip" data-wcat="세력">세력</button>
-      <button class="chip" data-wcat="상태창/스킬">상태창/스킬</button>
-      <button class="chip" data-wcat="지명">지명</button>
+    <!-- 작품 폴더 선택 / 수정 / 삭제 영역 -->
+    <div class="card" style="background:var(--panel);">
+      <div class="section-head">
+        <span style="display:flex; align-items:center; gap:6px;"><span class="material-symbols-outlined" style="color:var(--primary);">folder_special</span>작품 폴더 목록</span>
+        <span id="wiki-folder-count" class="badge badge-info tnum">0개 작품</span>
+      </div>
+      <div id="wiki-folder-grid" class="wiki-folder-grid"></div>
     </div>
 
-    <div id="wiki-card-grid" class="wiki-grid"></div>
+    <!-- 선택된 작품 폴더 내부 설정 영역 -->
+    <div id="wiki-selected-workspace" style="display:flex; flex-direction:column; gap:16px;">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-top:4px; border-top:1px solid var(--border);">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="badge badge-info"><span class="material-symbols-outlined" style="font-size:15px;">folder_open</span>선택된 작품 폴더</span>
+          <strong id="wiki-active-novel-title" style="font-size:16px;">-</strong>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btn-open-entity-modal" class="btn btn-primary" type="button"><span class="material-symbols-outlined">add</span>새 설정 추가</button>
+          <button id="btn-open-timeline-modal" class="btn" type="button"><span class="material-symbols-outlined">event</span>연표 사건 추가</button>
+        </div>
+      </div>
 
-    <div class="card">
-      <h3 class="card-title" style="margin-bottom:6px;">인물 간 관계도 요약</h3>
-      <div id="relations-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
-    </div>
+      <div id="wiki-filter-chips" class="chip-row">
+        <button class="chip active" data-wcat="전체">전체</button>
+        <button class="chip" data-wcat="세계관">세계관</button>
+        <button class="chip" data-wcat="인물">인물</button>
+        <button class="chip" data-wcat="세력">세력</button>
+        <button class="chip" data-wcat="상태창/스킬">상태창/스킬</button>
+        <button class="chip" data-wcat="지명">지명</button>
+      </div>
 
-    <div>
-      <h3 style="margin:0 0 12px; font-size:17px;">사건 연표 (타임라인)</h3>
-      <div id="timeline-list" class="timeline-list"></div>
+      <div id="wiki-card-grid" class="wiki-grid"></div>
+
+      <div class="card">
+        <h3 class="card-title" style="margin-bottom:6px;">인물 간 관계도 요약</h3>
+        <div id="relations-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+      </div>
+
+      <div>
+        <h3 style="margin:0 0 12px; font-size:17px;">사건 연표 (타임라인)</h3>
+        <div id="timeline-list" class="timeline-list"></div>
+      </div>
     </div>
   </div>
 
@@ -673,22 +709,22 @@
         { id: 3, novel_id: 1, subchapter_id: 2, episode_no: 34, title: '34화. 북부 마탑의 균열', content: '차가운 석조 복도 끝에서 푸른 마력광이 새어 나왔다.\n\n강시우는 허리춤의 검자루를 천천히 쥐었다. 4서클 마검사로서 단련해 온 냉기 마나가 손끝을 따라 검신으로 스며들었다.\n\n"여기가 아르카나 마탑의 지하 서고인가."\n\n그의 뒤를 따르던 이서연이 랜턴을 들어 올리며 낮게 속삭였다. "카르밀라 마탑주님과의 계약 기한은 오늘 자정까지예요. 만년빙결검의 봉인을 깨기 전에 제국 황실 기사단의 감시망부터 피해야 해요."', summary: '지하 서고 진입', status: 'draft' }
       ],
       entities: [
-        { id: 1, category: '인물', name: '강시우', subtitle: '주인공 · 4서클 마검사', description: '북부 변경 백작가의 서자. 12화에서 냉기 속성의 마검술을 각성한다. 화염 속성 사용 불가.', attributes: { circle: 4, forbidden_element: '화염' } },
-        { id: 2, category: '인물', name: '이서연', subtitle: '조력자 · 아카데미 수석 기록관', description: '아르카나 마탑의 고문서를 해독할 수 있는 유일한 기록관.' },
-        { id: 3, category: '인물', name: '카르밀라', subtitle: '아르카나 마탑주 · 7서클 대마법사', description: '제국 최고 마법 연구 기관의 수장. 33화에서 강시우와 비밀 계약 체결.' },
-        { id: 4, category: '상태창/스킬', name: '만년빙결검', subtitle: 'S급 고유기 · 마나 소모 40%', description: '반경 15m 내 적의 이동 속도를 70% 감소시킨다.' },
-        { id: 5, category: '세력', name: '제국 황실 기사단', subtitle: '제국 수도 치안·감찰 세력', description: '마탑 지하 서고의 고대 유물 유출을 경계하는 황실 정예 기사단.' },
-        { id: 6, category: '지명', name: '아르카나 마탑', subtitle: '제국 수도 중앙구', description: '7서클 대마법사들이 상주하는 제국 최고 마법 연구 기관.' }
+        { id: 1, novel_id: 1, category: '인물', name: '강시우', subtitle: '주인공 · 4서클 마검사', description: '북부 변경 백작가의 서자. 12화에서 냉기 속성의 마검술을 각성한다. 화염 속성 사용 불가.', attributes: { circle: 4, forbidden_element: '화염' } },
+        { id: 2, novel_id: 1, category: '인물', name: '이서연', subtitle: '조력자 · 아카데미 수석 기록관', description: '아르카나 마탑의 고문서를 해독할 수 있는 유일한 기록관.' },
+        { id: 3, novel_id: 1, category: '인물', name: '카르밀라', subtitle: '아르카나 마탑주 · 7서클 대마법사', description: '제국 최고 마법 연구 기관의 수장. 33화에서 강시우와 비밀 계약 체결.' },
+        { id: 4, novel_id: 1, category: '상태창/스킬', name: '만년빙결검', subtitle: 'S급 고유기 · 마나 소모 40%', description: '반경 15m 내 적의 이동 속도를 70% 감소시킨다.' },
+        { id: 5, novel_id: 1, category: '세력', name: '제국 황실 기사단', subtitle: '제국 수도 치안·감찰 세력', description: '마탑 지하 서고의 고대 유물 유출을 경계하는 황실 정예 기사단.' },
+        { id: 6, novel_id: 1, category: '지명', name: '아르카나 마탑', subtitle: '제국 수도 중앙구', description: '7서클 대마법사들이 상주하는 제국 최고 마법 연구 기관.' }
       ],
       relations: [
-        { id: 1, source_entity_id: 1, target_entity_id: 2, relation_type: '신뢰/조력', description: '지하 서고 동행 파트너' },
-        { id: 2, source_entity_id: 1, target_entity_id: 3, relation_type: '비밀 계약', description: '자정 기한부 봉인 해제 계약' },
-        { id: 3, source_entity_id: 1, target_entity_id: 5, relation_type: '감시/대립', description: '서고 잠입 발각 시 체포 대상' }
+        { id: 1, novel_id: 1, source_entity_id: 1, target_entity_id: 2, relation_type: '신뢰/조력', description: '지하 서고 동행 파트너' },
+        { id: 2, novel_id: 1, source_entity_id: 1, target_entity_id: 3, relation_type: '비밀 계약', description: '자정 기한부 봉인 해제 계약' },
+        { id: 3, novel_id: 1, source_entity_id: 1, target_entity_id: 5, relation_type: '감시/대립', description: '서고 잠입 발각 시 체포 대상' }
       ],
       timeline: [
-        { id: 1, episode_ref: '12화', era_label: '제국력 412년 겨울', title: '북부 변경의 각성과 아카데미 입학', description: '강시우가 냉기 마검술을 각성하고 아카데미에 입학.' },
-        { id: 2, episode_ref: '33화', era_label: '제국력 413년 봄', title: '카르밀라 마탑주와의 비밀 계약', description: '지하 서고 열쇠를 건네받으며 자정까지 기한부 계약 체결.' },
-        { id: 3, episode_ref: '34화', era_label: '제국력 413년 봄 (현재)', title: '북부 아르카나 마탑 결계 균열 사건', description: '황실 기사단의 감시를 피해 마탑 지하 서고 균열에 도달.' }
+        { id: 1, novel_id: 1, episode_ref: '12화', era_label: '제국력 412년 겨울', title: '북부 변경의 각성과 아카데미 입학', description: '강시우가 냉기 마검술을 각성하고 아카데미에 입학.' },
+        { id: 2, novel_id: 1, episode_ref: '33화', era_label: '제국력 413년 봄', title: '카르밀라 마탑주와의 비밀 계약', description: '지하 서고 열쇠를 건네받으며 자정까지 기한부 계약 체결.' },
+        { id: 3, novel_id: 1, episode_ref: '34화', era_label: '제국력 413년 봄 (현재)', title: '북부 아르카나 마탑 결계 균열 사건', description: '황실 기사단의 감시를 피해 마탑 지하 서고 균열에 도달.' }
       ],
       episodeLogs: [
         { id: 1, novel_id: 1, subchapter_id: 2, episode_label: '33화', log_date: '2026-12-22', content: '[사건 요약] 카르밀라 마탑주와 자정 기한부 비밀 계약을 체결하고 지하 서고 열쇠 확보.\n[바뀐 관계] 강시우 ↔ 카르밀라: 경계 → 임시 비밀 계약 관계\n[남은 떡밥] 마탑 지하 3층 봉인진의 진짜 주인, 황실 기사단의 내통자 여부' }
@@ -897,9 +933,9 @@
       renderProductionTree();
     }
 
-    // --- 작품 CRUD ---
-    document.getElementById('btn-new-novel').addEventListener('click', () => {
-      openNameModal('새 작품 추가', '작품 제목을 입력하세요 (예: 회귀한 천재 마법사)', '', async (title) => {
+    // --- 작품 CRUD (제작 폴더 & 설정 위키 공용) ---
+    function promptCreateNovel() {
+      openNameModal('새 작품 폴더 추가', '작품 제목을 입력하세요 (예: 회귀한 천재 마법사)', '', async (title) => {
         const payload = { title, genre: '판타지', synopsis: '' };
         let created = null;
         if (state.online) {
@@ -912,33 +948,45 @@
         state.expandedNovelIds.add(created.id);
         document.getElementById('novel-title-sub').textContent = created.title;
         renderProductionTree();
-        showToast(`작품 '${title}'을(를) 추가했습니다.`);
+        renderWikiPage();
+        showToast(`작품 폴더 '${title}'을(를) 추가했습니다.`);
       });
-    });
+    }
+
+    document.getElementById('btn-new-novel').addEventListener('click', promptCreateNovel);
+    document.getElementById('btn-wiki-new-novel').addEventListener('click', promptCreateNovel);
 
     function promptRenameNovel(novelId) {
       const nv = state.novels.find(n => n.id === novelId);
       if (!nv) return;
-      openNameModal('작품 이름 변경', '새 작품 제목을 입력하세요', nv.title, async (newTitle) => {
+      openNameModal('작품 폴더 이름 변경', '새 작품 제목을 입력하세요', nv.title, async (newTitle) => {
         nv.title = newTitle;
         if (state.online) await callApi('PUT', `/api/novels/${novelId}`, { title: newTitle });
         if (state.activeNovelId === novelId) document.getElementById('novel-title-sub').textContent = newTitle;
         const curEp = state.episodes.find(e => e.id === state.currentEpId);
         if (curEp) updateBreadcrumb(curEp);
         renderProductionTree();
-        showToast('작품 이름을 변경했습니다.');
+        renderWikiPage();
+        showToast('작품 폴더 이름을 변경했습니다.');
       });
     }
 
     function confirmDeleteNovel(novelId) {
       const nv = state.novels.find(n => n.id === novelId);
       if (!nv) return;
-      openConfirmModal(`작품 '${nv.title}'과(와) 하위 소목차·회차를 모두 삭제하시겠습니까?`, async () => {
+      openConfirmModal(`작품 폴더 '${nv.title}'과(와) 하위 소목차·회차·설정을 모두 삭제하시겠습니까?`, async () => {
         if (state.online) await callApi('DELETE', `/api/novels/${novelId}`);
         state.novels = state.novels.filter(n => n.id !== novelId);
         state.subchapters = state.subchapters.filter(s => s.novel_id !== novelId);
         state.episodes = state.episodes.filter(e => e.novel_id !== novelId);
+        state.entities = state.entities.filter(e => (e.novel_id || 1) !== novelId);
+        state.relations = state.relations.filter(r => (r.novel_id || 1) !== novelId);
+        state.timeline = state.timeline.filter(t => (t.novel_id || 1) !== novelId);
+        state.episodeLogs = state.episodeLogs.filter(l => (l.novel_id || 1) !== novelId);
         state.expandedNovelIds.delete(novelId);
+        if (state.activeNovelId === novelId) {
+          state.activeNovelId = state.novels.length ? state.novels[0].id : null;
+        }
         if (state.episodes.length) selectEpisode(state.episodes[state.episodes.length - 1].id);
         else {
           state.currentEpId = null;
@@ -948,7 +996,8 @@
           updateCountsAndQuickWiki();
           renderProductionTree();
         }
-        showToast('작품을 삭제했습니다.');
+        renderWikiPage();
+        showToast('작품 폴더를 삭제했습니다.');
       });
     }
 
@@ -1066,11 +1115,12 @@
       const guide = document.getElementById('novelpia-guide');
       guide.textContent = withSp >= 3000 ? '노벨피아 분량 충족 ✓' : `노벨피아 권장까지 ${(3000 - withSp).toLocaleString()}자`;
 
-      // Live Context Matching
-      const matched = state.entities.filter(e => e.name && text.includes(e.name));
+      // Live Context Matching (현재 선택된 작품 폴더의 설정 기준)
+      const activeEntities = state.entities.filter(e => !state.activeNovelId || (e.novel_id || 1) === state.activeNovelId);
+      const matched = activeEntities.filter(e => e.name && text.includes(e.name));
       document.getElementById('matched-count-badge').textContent = `${matched.length}건`;
 
-      const filtered = state.entities.filter(e => state.quickCat === '전체' || e.category === state.quickCat);
+      const filtered = activeEntities.filter(e => state.quickCat === '전체' || e.category === state.quickCat);
       const sorted = [...filtered].sort((a, b) => (text.includes(b.name) ? 1 : 0) - (text.includes(a.name) ? 1 : 0));
 
       const qBox = document.getElementById('quick-wiki-list');
@@ -1243,42 +1293,95 @@
     let editingEntityId = null;
     let editingTimelineId = null;
 
+    function selectWikiNovel(novelId) {
+      state.activeNovelId = novelId;
+      const nv = state.novels.find(n => n.id === novelId);
+      if (nv) document.getElementById('novel-title-sub').textContent = nv.title;
+      renderWikiPage();
+      updateCountsAndQuickWiki();
+    }
+
     function renderWikiPage() {
+      const folderGrid = document.getElementById('wiki-folder-grid');
+      const ws = document.getElementById('wiki-selected-workspace');
+      document.getElementById('wiki-folder-count').textContent = `${state.novels.length}개 작품`;
+
+      if (!state.novels.length) {
+        folderGrid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center;"><p class="card-sub">아직 생성된 작품 폴더가 없습니다. 우측 상단 [작품 폴더 추가] 버튼을 눌러 먼저 작품 폴더를 만들어 주세요.</p></div>`;
+        ws.classList.add('hidden');
+        return;
+      }
+
+      if (!state.activeNovelId || !state.novels.some(n => n.id === state.activeNovelId)) {
+        state.activeNovelId = state.novels[0].id;
+      }
+      ws.classList.remove('hidden');
+
+      const activeNovel = state.novels.find(n => n.id === state.activeNovelId);
+      document.getElementById('wiki-active-novel-title').textContent = activeNovel ? activeNovel.title : '-';
+
+      folderGrid.innerHTML = state.novels.map(nv => {
+        const isAct = nv.id === state.activeNovelId;
+        const cnt = state.entities.filter(e => (e.novel_id || 1) === nv.id).length;
+        return `<div class="wiki-folder-card ${isAct ? 'active' : ''}" onclick="selectWikiNovel(${nv.id})">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+            <span class="material-symbols-outlined" style="color:var(--primary); flex-shrink:0;">${isAct ? 'folder_open' : 'folder'}</span>
+            <div style="min-width:0;">
+              <div style="font-size:13.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(nv.title)}</div>
+              <div style="font-size:11px; color:var(--text-sub);" class="tnum">설정 ${cnt}건</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:2px; flex-shrink:0;" onclick="event.stopPropagation()">
+            <button type="button" class="icon-btn" title="작품 폴더 이름 수정" onclick="promptRenameNovel(${nv.id})"><span class="material-symbols-outlined">edit</span></button>
+            <button type="button" class="icon-btn danger" title="작품 폴더 삭제" onclick="confirmDeleteNovel(${nv.id})"><span class="material-symbols-outlined">delete</span></button>
+          </div>
+        </div>`;
+      }).join('');
+
+      const novelEntities = state.entities.filter(e => (e.novel_id || 1) === state.activeNovelId);
       const grid = document.getElementById('wiki-card-grid');
-      const filtered = state.entities.filter(e => state.wikiCat === '전체' || e.category === state.wikiCat);
-      grid.innerHTML = filtered.map(e => `
-        <article class="card">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div style="min-width:0; flex:1;">
-              <h3 class="card-title">${escapeHtml(e.name)}</h3>
-              <p class="card-sub">${escapeHtml(e.category)} · ${escapeHtml(e.subtitle || '-')}</p>
+      const filtered = novelEntities.filter(e => state.wikiCat === '전체' || e.category === state.wikiCat);
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center;"><p class="card-sub">이 작품 폴더에 등록된 설정이 없습니다. [새 설정 추가] 버튼으로 추가해 보세요.</p></div>`;
+      } else {
+        grid.innerHTML = filtered.map(e => `
+          <article class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div style="min-width:0; flex:1;">
+                <h3 class="card-title">${escapeHtml(e.name)}</h3>
+                <p class="card-sub">${escapeHtml(e.category)} · ${escapeHtml(e.subtitle || '-')}</p>
+              </div>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button type="button" class="btn btn-sm btn-soft" onclick="openEditEntity(${e.id})">수정</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="deleteEntity(${e.id})">삭제</button>
+              </div>
             </div>
-            <div style="display:flex; gap:4px; flex-shrink:0;">
-              <button type="button" class="btn btn-sm btn-soft" onclick="openEditEntity(${e.id})">수정</button>
-              <button type="button" class="btn btn-sm btn-danger" onclick="deleteEntity(${e.id})">삭제</button>
-            </div>
-          </div>
-          <p class="card-body">${escapeHtml(e.description)}</p>
-        </article>`).join('');
+            <p class="card-body" style="white-space:pre-wrap;">${escapeHtml(e.description)}</p>
+          </article>`).join('');
+      }
 
-      const entMap = Object.fromEntries(state.entities.map(e => [e.id, e.name]));
-      document.getElementById('relations-list').innerHTML = state.relations.map(r => `
-        <span class="badge badge-info">${escapeHtml(entMap[r.source_entity_id] || '?')} → ${escapeHtml(entMap[r.target_entity_id] || '?')} (${escapeHtml(r.relation_type)})</span>
-      `).join('');
+      const entMap = Object.fromEntries(novelEntities.map(e => [e.id, e.name]));
+      const novelRelations = state.relations.filter(r => (r.novel_id || 1) === state.activeNovelId);
+      document.getElementById('relations-list').innerHTML = novelRelations.length
+        ? novelRelations.map(r => `<span class="badge badge-info">${escapeHtml(entMap[r.source_entity_id] || '?')} → ${escapeHtml(entMap[r.target_entity_id] || '?')} (${escapeHtml(r.relation_type)})</span>`).join('')
+        : '<span class="card-sub">등록된 관계가 없습니다.</span>';
 
-      document.getElementById('timeline-list').innerHTML = state.timeline.map(ev => `
-        <div class="card timeline-item">
-          <span class="timeline-dot"></span>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="badge badge-info tnum">${escapeHtml(ev.episode_ref || '연표')} · ${escapeHtml(ev.era_label || '')}</span>
-            <div style="display:flex; gap:4px;">
-              <button type="button" class="btn btn-sm btn-soft" onclick="openEditTimeline(${ev.id})">수정</button>
-              <button type="button" class="btn btn-sm btn-danger" onclick="deleteTimeline(${ev.id})">삭제</button>
+      const novelTimeline = state.timeline.filter(t => (t.novel_id || 1) === state.activeNovelId);
+      document.getElementById('timeline-list').innerHTML = novelTimeline.length
+        ? novelTimeline.map(ev => `
+          <div class="card timeline-item">
+            <span class="timeline-dot"></span>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="badge badge-info tnum">${escapeHtml(ev.episode_ref || '연표')} · ${escapeHtml(ev.era_label || '')}</span>
+              <div style="display:flex; gap:4px;">
+                <button type="button" class="btn btn-sm btn-soft" onclick="openEditTimeline(${ev.id})">수정</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="deleteTimeline(${ev.id})">삭제</button>
+              </div>
             </div>
-          </div>
-          <h4 class="card-title">${escapeHtml(ev.title)}</h4>
-          <p class="card-body">${escapeHtml(ev.description)}</p>
-        </div>`).join('');
+            <h4 class="card-title">${escapeHtml(ev.title)}</h4>
+            <p class="card-body">${escapeHtml(ev.description)}</p>
+          </div>`).join('')
+        : '<div class="card"><p class="card-sub">이 작품 폴더에 등록된 연표 사건이 없습니다.</p></div>';
     }
 
     function openEditEntity(id) {
