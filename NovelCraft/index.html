@@ -393,6 +393,9 @@
           <span>연관 설정 위키 빠른 참조</span>
           <span id="matched-count-badge" class="badge badge-info tnum">0건</span>
         </div>
+        <div style="margin-bottom:8px;">
+          <select id="quick-wiki-novel-select" class="input" style="min-height:38px; font-size:12.5px; padding:0 10px;" aria-label="빠른 참조 작품 폴더 선택"></select>
+        </div>
         <div id="quick-wiki-chips" class="chip-row" style="margin-bottom:10px;">
           <button class="chip active" data-cat="전체">전체</button>
           <button class="chip" data-cat="세계관">세계관</button>
@@ -680,6 +683,7 @@
       timeline: [],
       episodeLogs: [],
       activeNovelId: null,
+      quickWikiNovelId: null,
       expandedNovelIds: new Set(),
       expandedSubIds: new Set(),
       currentEpId: null,
@@ -781,9 +785,11 @@
 
       if (state.novels.length) {
         state.activeNovelId = state.novels[0].id;
+        state.quickWikiNovelId = state.novels[0].id;
         state.expandedNovelIds.add(state.novels[0].id);
         document.getElementById('novel-title-sub').textContent = state.novels[0].title;
       }
+      renderQuickWikiNovelSelect();
       const lastEp = state.episodes[state.episodes.length - 1];
       if (lastEp) {
         if (lastEp.subchapter_id) state.expandedSubIds.add(lastEp.subchapter_id);
@@ -812,6 +818,7 @@
 
     // --- 제작 폴더 트리 렌더링 (제작 폴더 -> 작품 -> 소목차 -> 새 화) ---
     function renderProductionTree() {
+      renderQuickWikiNovelSelect();
       const root = document.getElementById('production-tree');
       if (!state.novels.length) {
         root.innerHTML = `<div class="card" style="text-align:center; padding:16px;"><p class="card-sub">등록된 작품이 없습니다.<br/>상단 [작품 추가] 버튼으로 새 작품을 만들어 보세요.</p></div>`;
@@ -1106,6 +1113,24 @@
       });
     }
 
+    function renderQuickWikiNovelSelect() {
+      const sel = document.getElementById('quick-wiki-novel-select');
+      if (!sel) return;
+      if (!state.novels.length) {
+        sel.innerHTML = '<option value="">작품 폴더 없음</option>';
+        state.quickWikiNovelId = null;
+        return;
+      }
+      if (!state.quickWikiNovelId || !state.novels.some(n => n.id === state.quickWikiNovelId)) {
+        state.quickWikiNovelId = state.activeNovelId || state.novels[0].id;
+      }
+      sel.innerHTML = state.novels.map(nv => {
+        const cnt = state.entities.filter(e => (e.novel_id || 1) === nv.id).length;
+        const selected = nv.id === state.quickWikiNovelId ? 'selected' : '';
+        return `<option value="${nv.id}" ${selected}>📁 ${escapeHtml(nv.title)} (${cnt}건)</option>`;
+      }).join('');
+    }
+
     function updateCountsAndQuickWiki() {
       const text = document.getElementById('manuscript-input').value || '';
       const withSp = text.length;
@@ -1115,8 +1140,13 @@
       const guide = document.getElementById('novelpia-guide');
       guide.textContent = withSp >= 3000 ? '노벨피아 분량 충족 ✓' : `노벨피아 권장까지 ${(3000 - withSp).toLocaleString()}자`;
 
-      // Live Context Matching (현재 선택된 작품 폴더의 설정 기준)
-      const activeEntities = state.entities.filter(e => !state.activeNovelId || (e.novel_id || 1) === state.activeNovelId);
+      renderQuickWikiNovelSelect();
+
+      // 선택된 작품 폴더의 설정 기준 빠른 참조
+      const targetNovelId = state.quickWikiNovelId || state.activeNovelId;
+      const activeEntities = targetNovelId
+        ? state.entities.filter(e => (e.novel_id || 1) === targetNovelId)
+        : [];
       const matched = activeEntities.filter(e => e.name && text.includes(e.name));
       document.getElementById('matched-count-badge').textContent = `${matched.length}건`;
 
@@ -1124,6 +1154,10 @@
       const sorted = [...filtered].sort((a, b) => (text.includes(b.name) ? 1 : 0) - (text.includes(a.name) ? 1 : 0));
 
       const qBox = document.getElementById('quick-wiki-list');
+      if (!sorted.length) {
+        qBox.innerHTML = `<div class="card" style="padding:10px 12px; text-align:center;"><p class="card-sub">선택된 작품 폴더에 표시할 설정이 없습니다.</p></div>`;
+        return;
+      }
       qBox.innerHTML = sorted.map(e => {
         const hit = text.includes(e.name);
         return `<div class="card" style="padding:10px 12px; ${hit ? 'border-color:var(--primary);' : ''}">
@@ -1132,7 +1166,7 @@
             <span class="badge ${hit ? 'badge-info' : ''}" style="font-size:11px; ${hit ? '' : 'background:var(--container); color:var(--text-sub);'}">${hit ? '본문 등장' : escapeHtml(e.category)}</span>
           </div>
           <p class="card-sub">${escapeHtml(e.subtitle || e.category)}</p>
-          <p class="card-body" style="font-size:12px;">${escapeHtml(e.description)}</p>
+          <p class="card-body" style="font-size:12px; white-space:pre-wrap;">${escapeHtml(e.description)}</p>
         </div>`;
       }).join('');
     }
@@ -1747,6 +1781,11 @@
           switchPage(isWiki ? 'admin' : 'wiki');
         }
       });
+    });
+
+    document.getElementById('quick-wiki-novel-select').addEventListener('change', (e) => {
+      state.quickWikiNovelId = e.target.value ? parseInt(e.target.value, 10) : null;
+      updateCountsAndQuickWiki();
     });
 
     document.querySelectorAll('#quick-wiki-chips .chip').forEach(c => {
