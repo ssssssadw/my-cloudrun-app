@@ -460,6 +460,10 @@ class Store:
         self.novels = [n for n in self.novels if n["id"] != novel_id]
         self.subchapters = [s for s in self.subchapters if s["novel_id"] != novel_id]
         self.episodes = [e for e in self.episodes if e["novel_id"] != novel_id]
+        self.entities = [e for e in self.entities if e["novel_id"] != novel_id]
+        self.relations = [r for r in self.relations if r["novel_id"] != novel_id]
+        self.timeline_events = [t for t in self.timeline_events if t["novel_id"] != novel_id]
+        self.episode_logs = [l for l in self.episode_logs if l["novel_id"] != novel_id]
         return len(self.novels) < before
 
     # --- Subchapters (소목차) ---
@@ -578,14 +582,16 @@ class Store:
         return len(self.episodes) < before
 
     # --- Entities ---
-    def list_entities(self, novel_id: int = 1, category: Optional[str] = None) -> List[Dict[str, Any]]:
-        params: Dict[str, Any] = {"novel_id": f"eq.{novel_id}", "order": "id.asc"}
+    def list_entities(self, novel_id: Optional[int] = None, category: Optional[str] = None) -> List[Dict[str, Any]]:
+        params: Dict[str, Any] = {"order": "id.asc"}
+        if novel_id is not None:
+            params["novel_id"] = f"eq.{novel_id}"
         if category and category != "전체":
             params["category"] = f"eq.{category}"
         sb = self._sb_request("GET", "entities", params=params)
         if sb is not None and len(sb) > 0:
             return sb
-        items = [e for e in self.entities if e["novel_id"] == novel_id]
+        items = self.entities if novel_id is None else [e for e in self.entities if e["novel_id"] == novel_id]
         if category and category != "전체":
             items = [e for e in items if e["category"] == category]
         return items
@@ -621,11 +627,14 @@ class Store:
         return len(self.entities) < before
 
     # --- Relations ---
-    def list_relations(self, novel_id: int = 1) -> List[Dict[str, Any]]:
-        sb = self._sb_request("GET", "relations", params={"novel_id": f"eq.{novel_id}", "order": "id.asc"})
+    def list_relations(self, novel_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        params: Dict[str, Any] = {"order": "id.asc"}
+        if novel_id is not None:
+            params["novel_id"] = f"eq.{novel_id}"
+        sb = self._sb_request("GET", "relations", params=params)
         if sb is not None and len(sb) > 0:
             return sb
-        return [r for r in self.relations if r["novel_id"] == novel_id]
+        return self.relations if novel_id is None else [r for r in self.relations if r["novel_id"] == novel_id]
 
     def create_relation(self, data: RelationCreate) -> Dict[str, Any]:
         payload = {**data.model_dump(), "created_at": now_iso()}
@@ -638,11 +647,15 @@ class Store:
         return item
 
     # --- Timeline ---
-    def list_timeline(self, novel_id: int = 1) -> List[Dict[str, Any]]:
-        sb = self._sb_request("GET", "timeline_events", params={"novel_id": f"eq.{novel_id}", "order": "sort_order.asc,id.asc"})
+    def list_timeline(self, novel_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        params: Dict[str, Any] = {"order": "sort_order.asc,id.asc"}
+        if novel_id is not None:
+            params["novel_id"] = f"eq.{novel_id}"
+        sb = self._sb_request("GET", "timeline_events", params=params)
         if sb is not None and len(sb) > 0:
             return sb
-        return sorted([t for t in self.timeline_events if t["novel_id"] == novel_id], key=lambda x: (x["sort_order"], x["id"]))
+        items = self.timeline_events if novel_id is None else [t for t in self.timeline_events if t["novel_id"] == novel_id]
+        return sorted(items, key=lambda x: (x["sort_order"], x["id"]))
 
     def create_timeline(self, data: TimelineCreate) -> Dict[str, Any]:
         payload = {**data.model_dump(), "created_at": now_iso()}
@@ -868,9 +881,9 @@ def bootstrap(novel_id: int = 1):
         "novels": novels,
         "subchapters": store.list_subchapters(),
         "episodes": store.list_episodes(),
-        "entities": store.list_entities(novel_id),
-        "relations": store.list_relations(novel_id),
-        "timeline": store.list_timeline(novel_id),
+        "entities": store.list_entities(),
+        "relations": store.list_relations(),
+        "timeline": store.list_timeline(),
         "episode_logs": store.list_episode_logs(),
         "ai_configured": bool(GEMINI_API_KEY),
     }
