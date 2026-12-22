@@ -89,7 +89,7 @@ class EpisodeUpdate(BaseModel):
 
 class EntityCreate(BaseModel):
     novel_id: int = 1
-    category: str = Field(pattern="^(인물|세력|상태창/스킬|지명)$")
+    category: str = Field(pattern="^(세계관|인물|세력|상태창/스킬|지명)$")
     name: str = Field(min_length=1, max_length=120)
     subtitle: str = ""
     description: str = ""
@@ -119,6 +119,14 @@ class TimelineCreate(BaseModel):
     title: str = Field(min_length=1)
     description: str = ""
     sort_order: int = 0
+
+
+class TimelineUpdate(BaseModel):
+    episode_ref: Optional[str] = None
+    era_label: Optional[str] = None
+    title: Optional[str] = None
+    description: Optional[str] = None
+    sort_order: Optional[int] = None
 
 
 class ContextMatchRequest(BaseModel):
@@ -620,6 +628,17 @@ class Store:
         self.timeline_events.append(item)
         return item
 
+    def update_timeline(self, event_id: int, data: TimelineUpdate) -> Optional[Dict[str, Any]]:
+        patch = {k: v for k, v in data.model_dump().items() if v is not None}
+        sb = self._sb_request("PATCH", "timeline_events", params={"id": f"eq.{event_id}"}, payload=patch)
+        if sb:
+            return sb[0]
+        for ev in self.timeline_events:
+            if ev["id"] == event_id:
+                ev.update(patch)
+                return ev
+        return None
+
     def delete_timeline(self, event_id: int) -> bool:
         sb = self._sb_request("DELETE", "timeline_events", params={"id": f"eq.{event_id}"})
         if sb is not None:
@@ -941,6 +960,14 @@ def get_timeline(novel_id: int = 1):
 @app.post("/api/timeline")
 def post_timeline(req: TimelineCreate):
     return {"status": "success", "event": store.create_timeline(req)}
+
+
+@app.put("/api/timeline/{event_id}")
+def put_timeline(event_id: int, req: TimelineUpdate):
+    ev = store.update_timeline(event_id, req)
+    if not ev:
+        raise HTTPException(status_code=404, detail="연표 사건을 찾을 수 없습니다.")
+    return {"status": "success", "event": ev}
 
 
 @app.delete("/api/timeline/{event_id}")
