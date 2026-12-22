@@ -46,9 +46,33 @@ GUARDRAIL_REFUSAL = "죄송합니다. 포트폴리오(작품)와 관련된 질�
 # ============================================================================
 # Pydantic Models
 # ============================================================================
+class NovelCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    genre: str = "판타지"
+    synopsis: str = ""
+
+
+class NovelUpdate(BaseModel):
+    title: Optional[str] = None
+    genre: Optional[str] = None
+    synopsis: Optional[str] = None
+
+
+class SubchapterCreate(BaseModel):
+    novel_id: int = 1
+    title: str = Field(min_length=1, max_length=200)
+    sort_order: int = 0
+
+
+class SubchapterUpdate(BaseModel):
+    title: Optional[str] = None
+    sort_order: Optional[int] = None
+
+
 class EpisodeCreate(BaseModel):
     novel_id: int = 1
-    episode_no: int = Field(ge=1)
+    subchapter_id: Optional[int] = None
+    episode_no: int = Field(default=1, ge=1)
     title: str = Field(min_length=1, max_length=200)
     content: str = ""
     summary: str = ""
@@ -56,6 +80,7 @@ class EpisodeCreate(BaseModel):
 
 
 class EpisodeUpdate(BaseModel):
+    subchapter_id: Optional[int] = None
     title: Optional[str] = None
     content: Optional[str] = None
     summary: Optional[str] = None
@@ -190,10 +215,29 @@ class Store:
             "강시우는 고개를 끄덕이며 숨을 고른 뒤, 균열이 선명하게 그어진 서고의 철문을 밀어 열었다."
         )
         c34 = calc_char_counts(ep34_content)
+        self.subchapters: List[Dict[str, Any]] = [
+            {
+                "id": 1,
+                "novel_id": 1,
+                "title": "1부. 북부 변경의 각성",
+                "sort_order": 1,
+                "created_at": ts,
+                "updated_at": ts,
+            },
+            {
+                "id": 2,
+                "novel_id": 1,
+                "title": "2부. 아르카나 마탑의 음모",
+                "sort_order": 2,
+                "created_at": ts,
+                "updated_at": ts,
+            },
+        ]
         self.episodes: List[Dict[str, Any]] = [
             {
                 "id": 1,
                 "novel_id": 1,
+                "subchapter_id": 1,
                 "episode_no": 32,
                 "title": "32화. 빙결의 서약",
                 "content": "북부 변경의 설원 위에서 강시우는 자신의 한계를 넘어서며 만년빙결검의 첫 번째 공명을 이끌어냈다.",
@@ -207,6 +251,7 @@ class Store:
             {
                 "id": 2,
                 "novel_id": 1,
+                "subchapter_id": 2,
                 "episode_no": 33,
                 "title": "33화. 지하 서고의 그림자",
                 "content": "카르밀라 마탑주와의 비밀 계약 이후, 강시우와 이서연은 아르카나 마탑 지하 서고의 열쇠를 손에 넣었다.",
@@ -220,6 +265,7 @@ class Store:
             {
                 "id": 3,
                 "novel_id": 1,
+                "subchapter_id": 2,
                 "episode_no": 34,
                 "title": "34화. 북부 마탑의 균열",
                 "content": ep34_content,
@@ -336,17 +382,116 @@ class Store:
             },
         ]
 
-    # --- Episodes ---
-    def list_episodes(self, novel_id: int = 1) -> List[Dict[str, Any]]:
-        sb = self._sb_request("GET", "episodes", params={"novel_id": f"eq.{novel_id}", "order": "episode_no.asc"})
+    # --- Novels ---
+    def list_novels(self) -> List[Dict[str, Any]]:
+        sb = self._sb_request("GET", "novels", params={"order": "id.asc"})
         if sb is not None and len(sb) > 0:
             return sb
-        return sorted([e for e in self.episodes if e["novel_id"] == novel_id], key=lambda x: x["episode_no"])
+        return sorted(self.novels, key=lambda x: x["id"])
+
+    def create_novel(self, data: NovelCreate) -> Dict[str, Any]:
+        payload = {
+            "title": data.title,
+            "genre": data.genre,
+            "synopsis": data.synopsis,
+            "author_email": ADMIN_EMAIL,
+            "created_at": now_iso(),
+            "updated_at": now_iso(),
+        }
+        sb = self._sb_request("POST", "novels", payload=payload)
+        if sb:
+            return sb[0]
+        new_id = max((n["id"] for n in self.novels), default=0) + 1
+        item = {"id": new_id, **payload}
+        self.novels.append(item)
+        return item
+
+    def update_novel(self, novel_id: int, data: NovelUpdate) -> Optional[Dict[str, Any]]:
+        patch = {k: v for k, v in data.model_dump().items() if v is not None}
+        patch["updated_at"] = now_iso()
+        sb = self._sb_request("PATCH", "novels", params={"id": f"eq.{novel_id}"}, payload=patch)
+        if sb:
+            return sb[0]
+        for nv in self.novels:
+            if nv["id"] == novel_id:
+                nv.update(patch)
+                return nv
+        return None
+
+    def delete_novel(self, novel_id: int) -> bool:
+        sb = self._sb_request("DELETE", "novels", params={"id": f"eq.{novel_id}"})
+        if sb is not None:
+            return True
+        before = len(self.novels)
+        self.novels = [n for n in self.novels if n["id"] != novel_id]
+        self.subchapters = [s for s in self.subchapters if s["novel_id"] != novel_id]
+        self.episodes = [e for e in self.episodes if e["novel_id"] != novel_id]
+        return len(self.novels) < before
+
+    # --- Subchapters (소목차) ---
+    def list_subchapters(self, novel_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        params: Dict[str, Any] = {"order": "sort_order.asc,id.asc"}
+        if novel_id is not None:
+            params["novel_id"] = f"eq.{novel_id}"
+        sb = self._sb_request("GET", "subchapters", params=params)
+        if sb is not None and len(sb) > 0:
+            return sb
+        items = self.subchapters if novel_id is None else [s for s in self.subchapters if s["novel_id"] == novel_id]
+        return sorted(items, key=lambda x: (x.get("sort_order", 0), x["id"]))
+
+    def create_subchapter(self, data: SubchapterCreate) -> Dict[str, Any]:
+        payload = {
+            "novel_id": data.novel_id,
+            "title": data.title,
+            "sort_order": data.sort_order or (len([s for s in self.subchapters if s["novel_id"] == data.novel_id]) + 1),
+            "created_at": now_iso(),
+            "updated_at": now_iso(),
+        }
+        sb = self._sb_request("POST", "subchapters", payload=payload)
+        if sb:
+            return sb[0]
+        new_id = max((s["id"] for s in self.subchapters), default=0) + 1
+        item = {"id": new_id, **payload}
+        self.subchapters.append(item)
+        return item
+
+    def update_subchapter(self, sub_id: int, data: SubchapterUpdate) -> Optional[Dict[str, Any]]:
+        patch = {k: v for k, v in data.model_dump().items() if v is not None}
+        patch["updated_at"] = now_iso()
+        sb = self._sb_request("PATCH", "subchapters", params={"id": f"eq.{sub_id}"}, payload=patch)
+        if sb:
+            return sb[0]
+        for sub in self.subchapters:
+            if sub["id"] == sub_id:
+                sub.update(patch)
+                return sub
+        return None
+
+    def delete_subchapter(self, sub_id: int) -> bool:
+        sb = self._sb_request("DELETE", "subchapters", params={"id": f"eq.{sub_id}"})
+        if sb is not None:
+            return True
+        before = len(self.subchapters)
+        self.subchapters = [s for s in self.subchapters if s["id"] != sub_id]
+        self.episodes = [e for e in self.episodes if e.get("subchapter_id") != sub_id]
+        return len(self.subchapters) < before
+
+    # --- Episodes ---
+    def list_episodes(self, novel_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        params: Dict[str, Any] = {"order": "episode_no.asc,id.asc"}
+        if novel_id is not None:
+            params["novel_id"] = f"eq.{novel_id}"
+        sb = self._sb_request("GET", "episodes", params=params)
+        if sb is not None and len(sb) > 0:
+            return sb
+        items = self.episodes if novel_id is None else [e for e in self.episodes if e["novel_id"] == novel_id]
+        return sorted(items, key=lambda x: (x["episode_no"], x["id"]))
 
     def create_episode(self, data: EpisodeCreate) -> Dict[str, Any]:
         counts = calc_char_counts(data.content)
         payload = {
             "novel_id": data.novel_id,
+            "subchapter_id": data.subchapter_id,
             "episode_no": data.episode_no,
             "title": data.title,
             "content": data.content,
@@ -367,6 +512,8 @@ class Store:
 
     def update_episode(self, ep_id: int, data: EpisodeUpdate) -> Optional[Dict[str, Any]]:
         patch: Dict[str, Any] = {"updated_at": now_iso()}
+        if data.subchapter_id is not None:
+            patch["subchapter_id"] = data.subchapter_id
         if data.title is not None:
             patch["title"] = data.title
         if data.content is not None:
@@ -387,6 +534,14 @@ class Store:
                 ep.update(patch)
                 return ep
         return None
+
+    def delete_episode(self, ep_id: int) -> bool:
+        sb = self._sb_request("DELETE", "episodes", params={"id": f"eq.{ep_id}"})
+        if sb is not None:
+            return True
+        before = len(self.episodes)
+        self.episodes = [e for e in self.episodes if e["id"] != ep_id]
+        return len(self.episodes) < before
 
     # --- Entities ---
     def list_entities(self, novel_id: int = 1, category: Optional[str] = None) -> List[Dict[str, Any]]:
@@ -619,10 +774,14 @@ def health_check():
 
 @app.get("/api/bootstrap")
 def bootstrap(novel_id: int = 1):
+    novels = store.list_novels()
+    active_novel = next((n for n in novels if n["id"] == novel_id), novels[0] if novels else None)
     return {
         "status": "success",
-        "novel": store.novels[0],
-        "episodes": store.list_episodes(novel_id),
+        "novel": active_novel,
+        "novels": novels,
+        "subchapters": store.list_subchapters(),
+        "episodes": store.list_episodes(),
         "entities": store.list_entities(novel_id),
         "relations": store.list_relations(novel_id),
         "timeline": store.list_timeline(novel_id),
@@ -631,10 +790,60 @@ def bootstrap(novel_id: int = 1):
 
 
 # ============================================================================
-# Routes — Episodes & Novelpia Export
+# Routes — Novels, Subchapters & Episodes CRUD
 # ============================================================================
+@app.get("/api/novels")
+def get_novels():
+    return {"status": "success", "novels": store.list_novels()}
+
+
+@app.post("/api/novels")
+def post_novel(req: NovelCreate):
+    return {"status": "success", "novel": store.create_novel(req)}
+
+
+@app.put("/api/novels/{novel_id}")
+def put_novel(novel_id: int, req: NovelUpdate):
+    nv = store.update_novel(novel_id, req)
+    if not nv:
+        raise HTTPException(status_code=404, detail="작품을 찾을 수 없습니다.")
+    return {"status": "success", "novel": nv}
+
+
+@app.delete("/api/novels/{novel_id}")
+def del_novel(novel_id: int):
+    if not store.delete_novel(novel_id):
+        raise HTTPException(status_code=404, detail="작품을 찾을 수 없습니다.")
+    return {"status": "success", "deleted_id": novel_id}
+
+
+@app.get("/api/subchapters")
+def get_subchapters(novel_id: Optional[int] = None):
+    return {"status": "success", "subchapters": store.list_subchapters(novel_id)}
+
+
+@app.post("/api/subchapters")
+def post_subchapter(req: SubchapterCreate):
+    return {"status": "success", "subchapter": store.create_subchapter(req)}
+
+
+@app.put("/api/subchapters/{sub_id}")
+def put_subchapter(sub_id: int, req: SubchapterUpdate):
+    sub = store.update_subchapter(sub_id, req)
+    if not sub:
+        raise HTTPException(status_code=404, detail="소목차를 찾을 수 없습니다.")
+    return {"status": "success", "subchapter": sub}
+
+
+@app.delete("/api/subchapters/{sub_id}")
+def del_subchapter(sub_id: int):
+    if not store.delete_subchapter(sub_id):
+        raise HTTPException(status_code=404, detail="소목차를 찾을 수 없습니다.")
+    return {"status": "success", "deleted_id": sub_id}
+
+
 @app.get("/api/episodes")
-def get_episodes(novel_id: int = 1):
+def get_episodes(novel_id: Optional[int] = None):
     return {"status": "success", "episodes": store.list_episodes(novel_id)}
 
 
@@ -650,6 +859,13 @@ def put_episode(ep_id: int, req: EpisodeUpdate):
     if not ep:
         raise HTTPException(status_code=404, detail="회차를 찾을 수 없습니다.")
     return {"status": "success", "episode": ep}
+
+
+@app.delete("/api/episodes/{ep_id}")
+def del_episode(ep_id: int):
+    if not store.delete_episode(ep_id):
+        raise HTTPException(status_code=404, detail="회차를 찾을 수 없습니다.")
+    return {"status": "success", "deleted_id": ep_id}
 
 
 @app.post("/api/episodes/{ep_id}/export")
