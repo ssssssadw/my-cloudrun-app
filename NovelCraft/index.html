@@ -555,7 +555,7 @@
       <select id="ent-cat" class="input"><option value="세계관">세계관</option><option value="인물">인물</option><option value="세력">세력</option><option value="상태창/스킬">상태창/스킬</option><option value="지명">지명</option></select>
       <input id="ent-name" class="input" type="text" placeholder="이름 (예: 마나 서클 체계 / 강시우)" required />
       <input id="ent-sub" class="input" type="text" placeholder="부제/역할 (예: 핵심 마법 법칙 / 주인공)" />
-      <textarea id="ent-desc" class="input" style="min-height:90px; padding:10px;" placeholder="상세 설정 설명" required></textarea>
+      <textarea id="ent-desc" class="input" style="min-height:200px; padding:10px; line-height:1.55; resize:vertical;" placeholder="상세 설정 설명" required></textarea>
       <button id="entity-modal-submit" class="btn btn-primary" type="submit">저장</button>
     </form>
   </div>
@@ -1286,11 +1286,43 @@
       showToast('연표 사건을 삭제했습니다.');
     }
 
+    const CHARACTER_DESC_TEMPLATE = [
+      '[핵심 욕망 & 결핍] 무엇을 원하고, 무엇이 없어서 흔들리는가',
+      '예) 인정받고 싶지만 들키면 끝나는 비밀을 쥔 수석',
+      '',
+      '[방어기제/습관] 위기 때 가장 먼저 나오는 행동',
+      '예) 농담으로 넘김 / 시선 회피 / 과도한 친절',
+      '',
+      '[말투 지문] 문장 길이, 종결어미, 금지어',
+      '예) 단답 위주, 존댓말인데 끝이 서늘함',
+      '',
+      '[관계 렌즈] 주연/히로인/라이벌을 부르는 기준',
+      '예) "이용 가치" → "신경 쓰이는 변수"',
+      '',
+      '[약점·트리거] 이 단어나 상황이 나오면 이성을 잃음',
+      "예) '무능', '배신', 특정 호칭"
+    ].join('\n');
+
+    function applyEntityCategoryTemplate() {
+      if (editingEntityId !== null) return;
+      const cat = document.getElementById('ent-cat').value;
+      const descEl = document.getElementById('ent-desc');
+      const cur = descEl.value.trim();
+      if (cat === '인물') {
+        if (!cur) descEl.value = CHARACTER_DESC_TEMPLATE;
+      } else {
+        if (cur === CHARACTER_DESC_TEMPLATE.trim()) descEl.value = '';
+      }
+    }
+
+    document.getElementById('ent-cat').addEventListener('change', applyEntityCategoryTemplate);
+
     document.getElementById('btn-open-entity-modal').addEventListener('click', () => {
       editingEntityId = null;
       document.getElementById('entity-form').reset();
       document.getElementById('entity-modal-title').textContent = '새 설정 위키 추가';
       document.getElementById('entity-modal-submit').textContent = '저장';
+      applyEntityCategoryTemplate();
       document.getElementById('entity-modal').classList.remove('hidden');
     });
     document.getElementById('btn-open-timeline-modal').addEventListener('click', () => {
