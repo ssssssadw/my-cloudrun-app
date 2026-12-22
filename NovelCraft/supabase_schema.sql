@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS public.episodes (
 CREATE TABLE IF NOT EXISTS public.entities (
     id BIGSERIAL PRIMARY KEY,
     novel_id BIGINT NOT NULL REFERENCES public.novels(id) ON DELETE CASCADE,
-    category TEXT NOT NULL CHECK (category IN ('인물', '세력', '상태창/스킬', '지명')),
+    category TEXT NOT NULL CHECK (category IN ('세계관', '인물', '세력', '상태창/스킬', '지명')),
     name TEXT NOT NULL,
     subtitle TEXT DEFAULT '',
     description TEXT NOT NULL DEFAULT '',
