@@ -143,19 +143,73 @@
       font-size: 13px; font-weight: 700; color: var(--text);
     }
 
-    /* Episode List */
-    .ep-list { display: flex; flex-direction: column; gap: 6px; }
-    .ep-item {
-      width: 100%; min-height: 44px; text-align: left; padding: 10px 12px;
-      border-radius: var(--radius); border: 1px solid transparent;
-      background: var(--bg); color: var(--text); cursor: pointer;
-      display: flex; flex-direction: column; gap: 3px; font-family: inherit;
-      transition: border-color 120ms ease-out;
+    /* Production Folder Tree (제작 폴더 -> 작품 -> 소목차 -> 회차) */
+    .tree-root { display: flex; flex-direction: column; gap: 8px; }
+    .tree-novel {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden;
     }
-    .ep-item:hover { border-color: var(--primary); }
-    .ep-item.active { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
-    .ep-item-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ep-item-meta { font-size: 11px; color: var(--text-sub); display: flex; justify-content: space-between; }
+    .tree-novel.active { border-color: var(--primary); }
+    .tree-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      min-height: 44px; padding: 4px 6px 4px 8px;
+    }
+    .tree-row-btn {
+      flex: 1; min-width: 0; min-height: 36px; border: none; background: transparent;
+      color: var(--text); font-family: inherit; text-align: left; cursor: pointer;
+      display: flex; align-items: center; gap: 6px; padding: 4px 2px;
+    }
+    .tree-row-label {
+      font-size: 13px; font-weight: 600;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .tree-icon-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+    .icon-btn {
+      min-width: 34px; min-height: 34px; border: none; border-radius: var(--radius-sm);
+      background: transparent; color: var(--text-sub); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      transition: background 120ms ease-out, color 120ms ease-out;
+    }
+    .icon-btn:hover { background: var(--container); color: var(--text); }
+    .icon-btn.danger:hover { background: var(--error-container); color: var(--error); }
+    .icon-btn .material-symbols-outlined { font-size: 16px; }
+    .tree-children {
+      border-top: 1px solid var(--border); background: var(--panel);
+      padding: 8px 6px 8px 10px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .tree-sub-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      font-size: 11px; font-weight: 600; color: var(--text-sub); padding: 0 2px;
+    }
+    .tree-sub {
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+    .tree-sub.active { border-color: var(--primary); }
+    .tree-sub-children {
+      border-top: 1px solid var(--border); background: #FAFBFC;
+      padding: 6px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .tree-ep-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      border-radius: var(--radius-sm); border: 1px solid transparent; padding: 2px 4px 2px 6px;
+      background: var(--bg);
+    }
+    .tree-ep-row.active {
+      border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container);
+    }
+    .tree-ep-meta { font-size: 11px; color: var(--text-sub); display: block; }
+    .tree-mini-add {
+      min-height: 32px; padding: 0 8px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg); color: var(--primary);
+      font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 3px; white-space: nowrap;
+    }
+    .tree-mini-add:hover { background: var(--primary-container); border-color: var(--primary); }
+    .breadcrumb-path {
+      font-size: 12px; color: var(--text-sub); display: flex; align-items: center; gap: 6px;
+      flex-wrap: wrap;
+    }
 
     /* Filter Chips */
     .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -310,14 +364,14 @@
 
   <!-- ==================== PAGE 1: MAIN EDITOR ==================== -->
   <div id="page-editor" class="editor-shell">
-    <!-- Left Sidebar: Episodes + Quick Wiki -->
+    <!-- Left Sidebar: 제작 폴더 (작품 -> 소목차 -> 회차) + Quick Wiki -->
     <aside id="left-drawer" class="side-panel">
       <div>
         <div class="section-head" style="margin-bottom:8px;">
-          <span>작품 · 회차 목록</span>
-          <button id="btn-new-episode" class="btn btn-sm" type="button" title="새 회차 추가"><span class="material-symbols-outlined">add</span>새 화</button>
+          <span style="display:flex; align-items:center; gap:5px;"><span class="material-symbols-outlined" style="color:var(--primary);">folder_open</span>제작 폴더</span>
+          <button id="btn-new-novel" class="btn btn-sm btn-soft" type="button" title="새 작품 추가"><span class="material-symbols-outlined">add</span>작품 추가</button>
         </div>
-        <div id="episode-list" class="ep-list"></div>
+        <div id="production-tree" class="tree-root"></div>
       </div>
 
       <div style="border-top:1px solid var(--border); padding-top:14px;">
@@ -339,6 +393,7 @@
     <!-- Center Manuscript Canvas -->
     <main class="center-canvas">
       <div class="prose-wrap">
+        <div id="editor-breadcrumb" class="breadcrumb-path">제작 폴더</div>
         <input id="ep-title-input" class="ep-title-input" type="text" placeholder="예: 34화. 북부 마탑의 균열" />
 
         <div class="editor-toolbar">
@@ -515,16 +570,50 @@
     </form>
   </div>
 
+  <!-- Modal: 공용 이름 입력/수정 모달 (작품 / 소목차 / 새 화) -->
+  <div id="name-modal" class="modal-backdrop hidden">
+    <form id="name-modal-form" class="modal">
+      <div class="section-head">
+        <span id="name-modal-title" style="font-size:16px;">이름 입력</span>
+        <button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button>
+      </div>
+      <input id="name-modal-input" class="input" type="text" placeholder="이름을 입력하세요" required />
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" onclick="closeModals()">취소</button>
+        <button id="name-modal-submit" class="btn btn-primary" type="submit">확인</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Modal: 공용 삭제 확인 모달 -->
+  <div id="confirm-modal" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="section-head">
+        <span style="font-size:16px; color:var(--error);">삭제 확인</span>
+        <button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button>
+      </div>
+      <p id="confirm-modal-msg" class="card-body">정말 삭제하시겠습니까?</p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn" onclick="closeModals()">취소</button>
+        <button id="confirm-modal-ok" type="button" class="btn btn-danger">삭제</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
     const GUARDRAIL_REFUSAL = '죄송합니다. 포트폴리오(작품)와 관련된 질문에만 답변할 수 있습니다.';
     let state = {
-      novel: null,
+      novels: [],
+      subchapters: [],
       episodes: [],
       entities: [],
       relations: [],
       timeline: [],
+      activeNovelId: null,
+      expandedNovelIds: new Set(),
+      expandedSubIds: new Set(),
       currentEpId: null,
       quickCat: '전체',
       wikiCat: '전체',
@@ -532,16 +621,24 @@
       lastSuggestion: ''
     };
     let autosaveTimer = null;
+    let nameModalCallback = null;
+    let confirmModalCallback = null;
 
     // =========================================================================
     // Offline Local Seed (Cloud Run 미연결 시에도 100% 동작)
     // =========================================================================
     const LOCAL_SEED = {
-      novel: { id: 1, title: '북부 변경의 냉기 마검사', genre: '판타지 / 아카데미' },
+      novels: [
+        { id: 1, title: '북부 변경의 냉기 마검사', genre: '판타지 / 아카데미' }
+      ],
+      subchapters: [
+        { id: 1, novel_id: 1, title: '1부. 북부 변경의 각성', sort_order: 1 },
+        { id: 2, novel_id: 1, title: '2부. 아르카나 마탑의 음모', sort_order: 2 }
+      ],
       episodes: [
-        { id: 1, episode_no: 32, title: '32화. 빙결의 서약', content: '북부 변경의 설원 위에서 강시우는 자신의 한계를 넘어서며 만년빙결검의 첫 번째 공명을 이끌어냈다.', summary: '만년빙결검 공명 성공', status: 'published' },
-        { id: 2, episode_no: 33, title: '33화. 지하 서고의 그림자', content: '카르밀라 마탑주와의 비밀 계약 이후, 강시우와 이서연은 아르카나 마탑 지하 서고의 열쇠를 손에 넣었다.', summary: '마탑주와 비밀 계약', status: 'completed' },
-        { id: 3, episode_no: 34, title: '34화. 북부 마탑의 균열', content: '차가운 석조 복도 끝에서 푸른 마력광이 새어 나왔다.\n\n강시우는 허리춤의 검자루를 천천히 쥐었다. 4서클 마검사로서 단련해 온 냉기 마나가 손끝을 따라 검신으로 스며들었다.\n\n"여기가 아르카나 마탑의 지하 서고인가."\n\n그의 뒤를 따르던 이서연이 랜턴을 들어 올리며 낮게 속삭였다. "카르밀라 마탑주님과의 계약 기한은 오늘 자정까지예요. 만년빙결검의 봉인을 깨기 전에 제국 황실 기사단의 감시망부터 피해야 해요."', summary: '지하 서고 진입', status: 'draft' }
+        { id: 1, novel_id: 1, subchapter_id: 1, episode_no: 32, title: '32화. 빙결의 서약', content: '북부 변경의 설원 위에서 강시우는 자신의 한계를 넘어서며 만년빙결검의 첫 번째 공명을 이끌어냈다.', summary: '만년빙결검 공명 성공', status: 'published' },
+        { id: 2, novel_id: 1, subchapter_id: 2, episode_no: 33, title: '33화. 지하 서고의 그림자', content: '카르밀라 마탑주와의 비밀 계약 이후, 강시우와 이서연은 아르카나 마탑 지하 서고의 열쇠를 손에 넣었다.', summary: '마탑주와 비밀 계약', status: 'completed' },
+        { id: 3, novel_id: 1, subchapter_id: 2, episode_no: 34, title: '34화. 북부 마탑의 균열', content: '차가운 석조 복도 끝에서 푸른 마력광이 새어 나왔다.\n\n강시우는 허리춤의 검자루를 천천히 쥐었다. 4서클 마검사로서 단련해 온 냉기 마나가 손끝을 따라 검신으로 스며들었다.\n\n"여기가 아르카나 마탑의 지하 서고인가."\n\n그의 뒤를 따르던 이서연이 랜턴을 들어 올리며 낮게 속삭였다. "카르밀라 마탑주님과의 계약 기한은 오늘 자정까지예요. 만년빙결검의 봉인을 깨기 전에 제국 황실 기사단의 감시망부터 피해야 해요."', summary: '지하 서고 진입', status: 'draft' }
       ],
       entities: [
         { id: 1, category: '인물', name: '강시우', subtitle: '주인공 · 4서클 마검사', description: '북부 변경 백작가의 서자. 12화에서 냉기 속성의 마검술을 각성한다. 화염 속성 사용 불가.', attributes: { circle: 4, forbidden_element: '화염' } },
@@ -591,7 +688,8 @@
       const res = await callApi('GET', '/api/bootstrap?novel_id=1');
       if (res.ok && res.data && res.data.episodes) {
         state.online = true;
-        state.novel = res.data.novel;
+        state.novels = res.data.novels || (res.data.novel ? [res.data.novel] : []);
+        state.subchapters = res.data.subchapters || [];
         state.episodes = res.data.episodes;
         state.entities = res.data.entities;
         state.relations = res.data.relations;
@@ -599,7 +697,8 @@
         document.getElementById('api-mode-badge').textContent = res.data.ai_configured ? 'Cloud Run + Gemini 연결됨' : 'Cloud Run 연결됨';
       } else {
         state.online = false;
-        state.novel = LOCAL_SEED.novel;
+        state.novels = JSON.parse(JSON.stringify(LOCAL_SEED.novels));
+        state.subchapters = JSON.parse(JSON.stringify(LOCAL_SEED.subchapters));
         state.episodes = JSON.parse(JSON.stringify(LOCAL_SEED.episodes));
         state.entities = JSON.parse(JSON.stringify(LOCAL_SEED.entities));
         state.relations = JSON.parse(JSON.stringify(LOCAL_SEED.relations));
@@ -607,34 +706,317 @@
         document.getElementById('api-mode-badge').textContent = '로컬 스튜디오 모드';
       }
 
-      document.getElementById('novel-title-sub').textContent = state.novel.title;
+      if (state.novels.length) {
+        state.activeNovelId = state.novels[0].id;
+        state.expandedNovelIds.add(state.novels[0].id);
+        document.getElementById('novel-title-sub').textContent = state.novels[0].title;
+      }
       const lastEp = state.episodes[state.episodes.length - 1];
-      if (lastEp) selectEpisode(lastEp.id);
-      renderEpisodeList();
+      if (lastEp) {
+        if (lastEp.subchapter_id) state.expandedSubIds.add(lastEp.subchapter_id);
+        selectEpisode(lastEp.id);
+      } else {
+        renderProductionTree();
+      }
       renderWikiPage();
     }
 
-    function renderEpisodeList() {
-      const box = document.getElementById('episode-list');
-      box.innerHTML = state.episodes.map(ep => {
-        const active = ep.id === state.currentEpId ? 'active' : '';
-        const cnt = (ep.content || '').length.toLocaleString();
-        const stLabel = ep.status === 'published' ? '투고 완료' : (ep.status === 'completed' ? '탈고' : '집필 중');
-        return `<button type="button" class="ep-item ${active}" onclick="selectEpisode(${ep.id})">
-          <span class="ep-item-title">${escapeHtml(ep.title)}</span>
-          <span class="ep-item-meta"><span class="tnum">${cnt}자</span><span>${stLabel}</span></span>
-        </button>`;
+    function openNameModal(title, placeholder, initialValue, onSubmit) {
+      nameModalCallback = onSubmit;
+      document.getElementById('name-modal-title').textContent = title;
+      const inp = document.getElementById('name-modal-input');
+      inp.placeholder = placeholder || '이름을 입력하세요';
+      inp.value = initialValue || '';
+      document.getElementById('name-modal').classList.remove('hidden');
+      setTimeout(() => { inp.focus(); inp.select(); }, 30);
+    }
+
+    function openConfirmModal(message, onConfirm) {
+      confirmModalCallback = onConfirm;
+      document.getElementById('confirm-modal-msg').textContent = message;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    // --- 제작 폴더 트리 렌더링 (제작 폴더 -> 작품 -> 소목차 -> 새 화) ---
+    function renderProductionTree() {
+      const root = document.getElementById('production-tree');
+      if (!state.novels.length) {
+        root.innerHTML = `<div class="card" style="text-align:center; padding:16px;"><p class="card-sub">등록된 작품이 없습니다.<br/>상단 [작품 추가] 버튼으로 새 작품을 만들어 보세요.</p></div>`;
+        return;
+      }
+
+      root.innerHTML = state.novels.map(nv => {
+        const isOpen = state.expandedNovelIds.has(nv.id);
+        const isActive = nv.id === state.activeNovelId;
+        const subs = state.subchapters.filter(s => s.novel_id === nv.id);
+
+        const subsHtml = isOpen ? `
+          <div class="tree-children">
+            <div class="tree-sub-bar">
+              <span>소목차 (${subs.length})</span>
+              <button type="button" class="tree-mini-add" onclick="promptCreateSubchapter(${nv.id})">
+                <span class="material-symbols-outlined" style="font-size:14px;">add</span>소목차 추가
+              </button>
+            </div>
+            ${subs.length === 0 ? `<div style="font-size:12px; color:var(--text-muted); padding:6px 4px;">소목차를 추가해 회차를 정리하세요.</div>` : subs.map(sub => {
+              const subOpen = state.expandedSubIds.has(sub.id);
+              const eps = state.episodes.filter(e => e.subchapter_id === sub.id);
+              const epsHtml = subOpen ? `
+                <div class="tree-sub-children">
+                  <div class="tree-sub-bar" style="margin-bottom:2px;">
+                    <span>회차 (${eps.length})</span>
+                    <button type="button" class="tree-mini-add" onclick="promptCreateEpisode(${nv.id}, ${sub.id})">
+                      <span class="material-symbols-outlined" style="font-size:14px;">add</span>새 화 등록
+                    </button>
+                  </div>
+                  ${eps.length === 0 ? `<div style="font-size:11px; color:var(--text-muted); padding:4px;">등록된 화가 없습니다.</div>` : eps.map(ep => {
+                    const epAct = ep.id === state.currentEpId ? 'active' : '';
+                    const cnt = (ep.content || '').length.toLocaleString();
+                    return `<div class="tree-ep-row ${epAct}">
+                      <button type="button" class="tree-row-btn" onclick="selectEpisode(${ep.id})" style="min-height:36px;">
+                        <span class="material-symbols-outlined" style="font-size:15px; color:var(--text-sub);">description</span>
+                        <span style="min-width:0; flex:1;">
+                          <span class="tree-row-label" style="display:block; font-size:12.5px;">${escapeHtml(ep.title)}</span>
+                          <span class="tree-ep-meta tnum">${cnt}자</span>
+                        </span>
+                      </button>
+                      <div class="tree-icon-actions">
+                        <button type="button" class="icon-btn" title="회차 이름 변경" onclick="promptRenameEpisode(${ep.id})"><span class="material-symbols-outlined">edit</span></button>
+                        <button type="button" class="icon-btn danger" title="회차 삭제" onclick="confirmDeleteEpisode(${ep.id})"><span class="material-symbols-outlined">delete</span></button>
+                      </div>
+                    </div>`;
+                  }).join('')}
+                </div>` : '';
+
+              return `<div class="tree-sub ${subOpen ? 'active' : ''}">
+                <div class="tree-row" style="min-height:40px;">
+                  <button type="button" class="tree-row-btn" onclick="toggleSubchapter(${sub.id})">
+                    <span class="material-symbols-outlined" style="font-size:16px; color:var(--primary);">${subOpen ? 'expand_more' : 'chevron_right'}</span>
+                    <span class="tree-row-label" style="font-size:12.5px;">${escapeHtml(sub.title)}</span>
+                  </button>
+                  <div class="tree-icon-actions">
+                    <button type="button" class="icon-btn" title="소목차 이름 변경" onclick="promptRenameSubchapter(${sub.id})"><span class="material-symbols-outlined">edit</span></button>
+                    <button type="button" class="icon-btn danger" title="소목차 삭제" onclick="confirmDeleteSubchapter(${sub.id})"><span class="material-symbols-outlined">delete</span></button>
+                  </div>
+                </div>
+                ${epsHtml}
+              </div>`;
+            }).join('')}
+          </div>` : '';
+
+        return `<div class="tree-novel ${isActive ? 'active' : ''}">
+          <div class="tree-row">
+            <button type="button" class="tree-row-btn" onclick="toggleNovel(${nv.id})">
+              <span class="material-symbols-outlined" style="font-size:18px; color:var(--primary);">${isOpen ? 'folder_open' : 'folder'}</span>
+              <span class="tree-row-label">${escapeHtml(nv.title)}</span>
+            </button>
+            <div class="tree-icon-actions">
+              <button type="button" class="icon-btn" title="작품 이름 변경" onclick="promptRenameNovel(${nv.id})"><span class="material-symbols-outlined">edit</span></button>
+              <button type="button" class="icon-btn danger" title="작품 삭제" onclick="confirmDeleteNovel(${nv.id})"><span class="material-symbols-outlined">delete</span></button>
+            </div>
+          </div>
+          ${subsHtml}
+        </div>`;
       }).join('');
+    }
+
+    function toggleNovel(novelId) {
+      state.activeNovelId = novelId;
+      const nv = state.novels.find(n => n.id === novelId);
+      if (nv) document.getElementById('novel-title-sub').textContent = nv.title;
+      if (state.expandedNovelIds.has(novelId)) state.expandedNovelIds.delete(novelId);
+      else state.expandedNovelIds.add(novelId);
+      renderProductionTree();
+    }
+
+    function toggleSubchapter(subId) {
+      if (state.expandedSubIds.has(subId)) state.expandedSubIds.delete(subId);
+      else state.expandedSubIds.add(subId);
+      renderProductionTree();
+    }
+
+    function updateBreadcrumb(ep) {
+      const bc = document.getElementById('editor-breadcrumb');
+      if (!ep) { bc.textContent = '제작 폴더'; return; }
+      const nv = state.novels.find(n => n.id === ep.novel_id);
+      const sub = state.subchapters.find(s => s.id === ep.subchapter_id);
+      bc.innerHTML = `<span>제작 폴더</span> › <strong>${escapeHtml(nv ? nv.title : '작품')}</strong>${sub ? ` › <span>${escapeHtml(sub.title)}</span>` : ''}`;
     }
 
     function selectEpisode(id) {
       const ep = state.episodes.find(e => e.id === id);
       if (!ep) return;
       state.currentEpId = id;
+      state.activeNovelId = ep.novel_id;
+      state.expandedNovelIds.add(ep.novel_id);
+      if (ep.subchapter_id) state.expandedSubIds.add(ep.subchapter_id);
+      const nv = state.novels.find(n => n.id === ep.novel_id);
+      if (nv) document.getElementById('novel-title-sub').textContent = nv.title;
       document.getElementById('ep-title-input').value = ep.title;
       document.getElementById('manuscript-input').value = ep.content || '';
+      updateBreadcrumb(ep);
       updateCountsAndQuickWiki();
-      renderEpisodeList();
+      renderProductionTree();
+    }
+
+    // --- 작품 CRUD ---
+    document.getElementById('btn-new-novel').addEventListener('click', () => {
+      openNameModal('새 작품 추가', '작품 제목을 입력하세요 (예: 회귀한 천재 마법사)', '', async (title) => {
+        const payload = { title, genre: '판타지', synopsis: '' };
+        let created = null;
+        if (state.online) {
+          const res = await callApi('POST', '/api/novels', payload);
+          if (res.ok && res.data.novel) created = res.data.novel;
+        }
+        if (!created) created = { id: Date.now(), ...payload };
+        state.novels.push(created);
+        state.activeNovelId = created.id;
+        state.expandedNovelIds.add(created.id);
+        document.getElementById('novel-title-sub').textContent = created.title;
+        renderProductionTree();
+        showToast(`작품 '${title}'을(를) 추가했습니다.`);
+      });
+    });
+
+    function promptRenameNovel(novelId) {
+      const nv = state.novels.find(n => n.id === novelId);
+      if (!nv) return;
+      openNameModal('작품 이름 변경', '새 작품 제목을 입력하세요', nv.title, async (newTitle) => {
+        nv.title = newTitle;
+        if (state.online) await callApi('PUT', `/api/novels/${novelId}`, { title: newTitle });
+        if (state.activeNovelId === novelId) document.getElementById('novel-title-sub').textContent = newTitle;
+        const curEp = state.episodes.find(e => e.id === state.currentEpId);
+        if (curEp) updateBreadcrumb(curEp);
+        renderProductionTree();
+        showToast('작품 이름을 변경했습니다.');
+      });
+    }
+
+    function confirmDeleteNovel(novelId) {
+      const nv = state.novels.find(n => n.id === novelId);
+      if (!nv) return;
+      openConfirmModal(`작품 '${nv.title}'과(와) 하위 소목차·회차를 모두 삭제하시겠습니까?`, async () => {
+        if (state.online) await callApi('DELETE', `/api/novels/${novelId}`);
+        state.novels = state.novels.filter(n => n.id !== novelId);
+        state.subchapters = state.subchapters.filter(s => s.novel_id !== novelId);
+        state.episodes = state.episodes.filter(e => e.novel_id !== novelId);
+        state.expandedNovelIds.delete(novelId);
+        if (state.episodes.length) selectEpisode(state.episodes[state.episodes.length - 1].id);
+        else {
+          state.currentEpId = null;
+          document.getElementById('ep-title-input').value = '';
+          document.getElementById('manuscript-input').value = '';
+          updateBreadcrumb(null);
+          updateCountsAndQuickWiki();
+          renderProductionTree();
+        }
+        showToast('작품을 삭제했습니다.');
+      });
+    }
+
+    // --- 소목차 CRUD ---
+    function promptCreateSubchapter(novelId) {
+      const count = state.subchapters.filter(s => s.novel_id === novelId).length + 1;
+      openNameModal('소목차 추가', `소목차 이름을 입력하세요 (예: ${count}부. 새로운 서막)`, '', async (title) => {
+        const payload = { novel_id: novelId, title, sort_order: count };
+        let created = null;
+        if (state.online) {
+          const res = await callApi('POST', '/api/subchapters', payload);
+          if (res.ok && res.data.subchapter) created = res.data.subchapter;
+        }
+        if (!created) created = { id: Date.now(), ...payload };
+        state.subchapters.push(created);
+        state.expandedNovelIds.add(novelId);
+        state.expandedSubIds.add(created.id);
+        renderProductionTree();
+        showToast(`소목차 '${title}'을(를) 추가했습니다.`);
+      });
+    }
+
+    function promptRenameSubchapter(subId) {
+      const sub = state.subchapters.find(s => s.id === subId);
+      if (!sub) return;
+      openNameModal('소목차 이름 변경', '새 소목차 이름을 입력하세요', sub.title, async (newTitle) => {
+        sub.title = newTitle;
+        if (state.online) await callApi('PUT', `/api/subchapters/${subId}`, { title: newTitle });
+        const curEp = state.episodes.find(e => e.id === state.currentEpId);
+        if (curEp) updateBreadcrumb(curEp);
+        renderProductionTree();
+        showToast('소목차 이름을 변경했습니다.');
+      });
+    }
+
+    function confirmDeleteSubchapter(subId) {
+      const sub = state.subchapters.find(s => s.id === subId);
+      if (!sub) return;
+      openConfirmModal(`소목차 '${sub.title}'과(와) 내부 회차를 모두 삭제하시겠습니까?`, async () => {
+        if (state.online) await callApi('DELETE', `/api/subchapters/${subId}`);
+        state.subchapters = state.subchapters.filter(s => s.id !== subId);
+        state.episodes = state.episodes.filter(e => e.subchapter_id !== subId);
+        state.expandedSubIds.delete(subId);
+        if (state.currentEpId && !state.episodes.some(e => e.id === state.currentEpId)) {
+          if (state.episodes.length) selectEpisode(state.episodes[state.episodes.length - 1].id);
+          else {
+            state.currentEpId = null;
+            document.getElementById('ep-title-input').value = '';
+            document.getElementById('manuscript-input').value = '';
+            updateBreadcrumb(null);
+            updateCountsAndQuickWiki();
+          }
+        }
+        renderProductionTree();
+        showToast('소목차를 삭제했습니다.');
+      });
+    }
+
+    // --- 회차(새 화) CRUD ---
+    function promptCreateEpisode(novelId, subId) {
+      const nextNo = Math.max(0, ...state.episodes.filter(e => e.novel_id === novelId).map(e => e.episode_no || 0)) + 1;
+      openNameModal('새 화 등록', `회차 제목을 입력하세요 (예: ${nextNo}화. 새로운 시작)`, `${nextNo}화. `, async (title) => {
+        const payload = { novel_id: novelId, subchapter_id: subId, episode_no: nextNo, title, content: '', status: 'draft' };
+        let created = null;
+        if (state.online) {
+          const res = await callApi('POST', '/api/episodes', payload);
+          if (res.ok && res.data.episode) created = res.data.episode;
+        }
+        if (!created) created = { id: Date.now(), ...payload };
+        state.episodes.push(created);
+        selectEpisode(created.id);
+        showToast(`'${title}'을(를) 등록했습니다.`);
+      });
+    }
+
+    function promptRenameEpisode(epId) {
+      const ep = state.episodes.find(e => e.id === epId);
+      if (!ep) return;
+      openNameModal('회차 이름 변경', '새 회차 제목을 입력하세요', ep.title, async (newTitle) => {
+        ep.title = newTitle;
+        if (state.online) await callApi('PUT', `/api/episodes/${epId}`, { title: newTitle });
+        if (state.currentEpId === epId) document.getElementById('ep-title-input').value = newTitle;
+        renderProductionTree();
+        showToast('회차 이름을 변경했습니다.');
+      });
+    }
+
+    function confirmDeleteEpisode(epId) {
+      const ep = state.episodes.find(e => e.id === epId);
+      if (!ep) return;
+      openConfirmModal(`회차 '${ep.title}'을(를) 삭제하시겠습니까?`, async () => {
+        if (state.online) await callApi('DELETE', `/api/episodes/${epId}`);
+        state.episodes = state.episodes.filter(e => e.id !== epId);
+        if (state.currentEpId === epId) {
+          if (state.episodes.length) selectEpisode(state.episodes[state.episodes.length - 1].id);
+          else {
+            state.currentEpId = null;
+            document.getElementById('ep-title-input').value = '';
+            document.getElementById('manuscript-input').value = '';
+            updateBreadcrumb(null);
+            updateCountsAndQuickWiki();
+          }
+        }
+        renderProductionTree();
+        showToast('회차를 삭제했습니다.');
+      });
     }
 
     function updateCountsAndQuickWiki() {
@@ -683,7 +1065,7 @@
       if (state.online) {
         await callApi('PUT', `/api/episodes/${ep.id}`, { title: ep.title, content: ep.content });
       }
-      renderEpisodeList();
+      renderProductionTree();
       const badge = document.getElementById('save-badge');
       badge.className = 'badge badge-success desktop-only';
       badge.innerHTML = '<span class="dot" style="background:var(--success);"></span>자동 저장됨';
@@ -717,18 +1099,19 @@
       showToast('노벨피아 투고용 TXT 파일을 내보냈습니다.');
     });
 
-    document.getElementById('btn-new-episode').addEventListener('click', async () => {
-      const nextNo = Math.max(0, ...state.episodes.map(e => e.episode_no)) + 1;
-      const payload = { novel_id: 1, episode_no: nextNo, title: `${nextNo}화. 제목 없음`, content: '', status: 'draft' };
-      let newEp = null;
-      if (state.online) {
-        const res = await callApi('POST', '/api/episodes', payload);
-        if (res.ok && res.data.episode) newEp = res.data.episode;
-      }
-      if (!newEp) newEp = { id: Date.now(), ...payload };
-      state.episodes.push(newEp);
-      selectEpisode(newEp.id);
-      showToast(`${nextNo}화를 생성했습니다.`);
+    document.getElementById('name-modal-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const val = document.getElementById('name-modal-input').value.trim();
+      if (!val) return;
+      const cb = nameModalCallback;
+      closeModals();
+      if (cb) await cb(val);
+    });
+
+    document.getElementById('confirm-modal-ok').addEventListener('click', async () => {
+      const cb = confirmModalCallback;
+      closeModals();
+      if (cb) await cb();
     });
 
     // =========================================================================
@@ -871,6 +1254,10 @@
     function closeModals() {
       document.getElementById('entity-modal').classList.add('hidden');
       document.getElementById('timeline-modal').classList.add('hidden');
+      document.getElementById('name-modal').classList.add('hidden');
+      document.getElementById('confirm-modal').classList.add('hidden');
+      nameModalCallback = null;
+      confirmModalCallback = null;
     }
 
     document.getElementById('entity-form').addEventListener('submit', async (e) => {
