@@ -381,6 +381,7 @@
         </div>
         <div id="quick-wiki-chips" class="chip-row" style="margin-bottom:10px;">
           <button class="chip active" data-cat="전체">전체</button>
+          <button class="chip" data-cat="세계관">세계관</button>
           <button class="chip" data-cat="인물">인물</button>
           <button class="chip" data-cat="세력">세력</button>
           <button class="chip" data-cat="상태창/스킬">상태창/스킬</button>
@@ -471,6 +472,7 @@
 
     <div id="wiki-filter-chips" class="chip-row">
       <button class="chip active" data-wcat="전체">전체</button>
+      <button class="chip" data-wcat="세계관">세계관</button>
       <button class="chip" data-wcat="인물">인물</button>
       <button class="chip" data-wcat="세력">세력</button>
       <button class="chip" data-wcat="상태창/스킬">상태창/스킬</button>
@@ -546,27 +548,27 @@
     <button class="m-nav-btn" data-mnav="wiki"><span class="material-symbols-outlined">hub</span>위키/관리</button>
   </nav>
 
-  <!-- Modal: Add Entity -->
+  <!-- Modal: Add/Edit Entity -->
   <div id="entity-modal" class="modal-backdrop hidden">
     <form id="entity-form" class="modal">
-      <div class="section-head"><span style="font-size:16px;">새 설정 위키 추가</span><button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button></div>
-      <select id="ent-cat" class="input"><option>인물</option><option>세력</option><option>상태창/스킬</option><option>지명</option></select>
-      <input id="ent-name" class="input" type="text" placeholder="이름 (예: 설원 결계)" required />
-      <input id="ent-sub" class="input" type="text" placeholder="부제/역할 (예: S급 방어 마법)" />
+      <div class="section-head"><span id="entity-modal-title" style="font-size:16px;">새 설정 위키 추가</span><button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button></div>
+      <select id="ent-cat" class="input"><option value="세계관">세계관</option><option value="인물">인물</option><option value="세력">세력</option><option value="상태창/스킬">상태창/스킬</option><option value="지명">지명</option></select>
+      <input id="ent-name" class="input" type="text" placeholder="이름 (예: 마나 서클 체계 / 강시우)" required />
+      <input id="ent-sub" class="input" type="text" placeholder="부제/역할 (예: 핵심 마법 법칙 / 주인공)" />
       <textarea id="ent-desc" class="input" style="min-height:90px; padding:10px;" placeholder="상세 설정 설명" required></textarea>
-      <button class="btn btn-primary" type="submit">저장</button>
+      <button id="entity-modal-submit" class="btn btn-primary" type="submit">저장</button>
     </form>
   </div>
 
-  <!-- Modal: Add Timeline Event -->
+  <!-- Modal: Add/Edit Timeline Event -->
   <div id="timeline-modal" class="modal-backdrop hidden">
     <form id="timeline-form" class="modal">
-      <div class="section-head"><span style="font-size:16px;">새 연표 사건 추가</span><button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button></div>
+      <div class="section-head"><span id="timeline-modal-title" style="font-size:16px;">새 연표 사건 추가</span><button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button></div>
       <input id="tl-ep" class="input" type="text" placeholder="회차 (예: 35화)" />
       <input id="tl-era" class="input" type="text" placeholder="시점 (예: 제국력 413년 여름)" />
       <input id="tl-title" class="input" type="text" placeholder="사건 제목" required />
       <textarea id="tl-desc" class="input" style="min-height:80px; padding:10px;" placeholder="사건 설명" required></textarea>
-      <button class="btn btn-primary" type="submit">저장</button>
+      <button id="timeline-modal-submit" class="btn btn-primary" type="submit">저장</button>
     </form>
   </div>
 
@@ -1202,17 +1204,23 @@
     // =========================================================================
     // Wiki & Timeline Page
     // =========================================================================
+    let editingEntityId = null;
+    let editingTimelineId = null;
+
     function renderWikiPage() {
       const grid = document.getElementById('wiki-card-grid');
       const filtered = state.entities.filter(e => state.wikiCat === '전체' || e.category === state.wikiCat);
       grid.innerHTML = filtered.map(e => `
         <article class="card">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-            <div>
+            <div style="min-width:0; flex:1;">
               <h3 class="card-title">${escapeHtml(e.name)}</h3>
               <p class="card-sub">${escapeHtml(e.category)} · ${escapeHtml(e.subtitle || '-')}</p>
             </div>
-            <button type="button" class="btn btn-sm btn-danger" onclick="deleteEntity(${e.id})">삭제</button>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button type="button" class="btn btn-sm btn-soft" onclick="openEditEntity(${e.id})">수정</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteEntity(${e.id})">삭제</button>
+            </div>
           </div>
           <p class="card-body">${escapeHtml(e.description)}</p>
         </article>`).join('');
@@ -1225,13 +1233,42 @@
       document.getElementById('timeline-list').innerHTML = state.timeline.map(ev => `
         <div class="card timeline-item">
           <span class="timeline-dot"></span>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <span class="badge badge-info tnum">${escapeHtml(ev.episode_ref || '연표')} · ${escapeHtml(ev.era_label || '')}</span>
-            <button type="button" class="btn btn-sm" onclick="deleteTimeline(${ev.id})">삭제</button>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-sm btn-soft" onclick="openEditTimeline(${ev.id})">수정</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteTimeline(${ev.id})">삭제</button>
+            </div>
           </div>
           <h4 class="card-title">${escapeHtml(ev.title)}</h4>
           <p class="card-body">${escapeHtml(ev.description)}</p>
         </div>`).join('');
+    }
+
+    function openEditEntity(id) {
+      const ent = state.entities.find(e => e.id === id);
+      if (!ent) return;
+      editingEntityId = id;
+      document.getElementById('entity-modal-title').textContent = '설정 위키 수정';
+      document.getElementById('entity-modal-submit').textContent = '수정 저장';
+      document.getElementById('ent-cat').value = ent.category || '세계관';
+      document.getElementById('ent-name').value = ent.name || '';
+      document.getElementById('ent-sub').value = ent.subtitle || '';
+      document.getElementById('ent-desc').value = ent.description || '';
+      document.getElementById('entity-modal').classList.remove('hidden');
+    }
+
+    function openEditTimeline(id) {
+      const ev = state.timeline.find(t => t.id === id);
+      if (!ev) return;
+      editingTimelineId = id;
+      document.getElementById('timeline-modal-title').textContent = '연표 사건 수정';
+      document.getElementById('timeline-modal-submit').textContent = '수정 저장';
+      document.getElementById('tl-ep').value = ev.episode_ref || '';
+      document.getElementById('tl-era').value = ev.era_label || '';
+      document.getElementById('tl-title').value = ev.title || '';
+      document.getElementById('tl-desc').value = ev.description || '';
+      document.getElementById('timeline-modal').classList.remove('hidden');
     }
 
     async function deleteEntity(id) {
@@ -1249,13 +1286,27 @@
       showToast('연표 사건을 삭제했습니다.');
     }
 
-    document.getElementById('btn-open-entity-modal').addEventListener('click', () => document.getElementById('entity-modal').classList.remove('hidden'));
-    document.getElementById('btn-open-timeline-modal').addEventListener('click', () => document.getElementById('timeline-modal').classList.remove('hidden'));
+    document.getElementById('btn-open-entity-modal').addEventListener('click', () => {
+      editingEntityId = null;
+      document.getElementById('entity-form').reset();
+      document.getElementById('entity-modal-title').textContent = '새 설정 위키 추가';
+      document.getElementById('entity-modal-submit').textContent = '저장';
+      document.getElementById('entity-modal').classList.remove('hidden');
+    });
+    document.getElementById('btn-open-timeline-modal').addEventListener('click', () => {
+      editingTimelineId = null;
+      document.getElementById('timeline-form').reset();
+      document.getElementById('timeline-modal-title').textContent = '새 연표 사건 추가';
+      document.getElementById('timeline-modal-submit').textContent = '저장';
+      document.getElementById('timeline-modal').classList.remove('hidden');
+    });
     function closeModals() {
       document.getElementById('entity-modal').classList.add('hidden');
       document.getElementById('timeline-modal').classList.add('hidden');
       document.getElementById('name-modal').classList.add('hidden');
       document.getElementById('confirm-modal').classList.add('hidden');
+      editingEntityId = null;
+      editingTimelineId = null;
       nameModalCallback = null;
       confirmModalCallback = null;
     }
@@ -1263,47 +1314,61 @@
     document.getElementById('entity-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = {
-        novel_id: 1,
+        novel_id: state.activeNovelId || 1,
         category: document.getElementById('ent-cat').value,
         name: document.getElementById('ent-name').value.trim(),
         subtitle: document.getElementById('ent-sub').value.trim(),
         description: document.getElementById('ent-desc').value.trim()
       };
-      let created = null;
-      if (state.online) {
-        const res = await callApi('POST', '/api/entities', payload);
-        if (res.ok && res.data.entity) created = res.data.entity;
+      if (editingEntityId !== null) {
+        const target = state.entities.find(x => x.id === editingEntityId);
+        if (target) Object.assign(target, payload);
+        if (state.online) await callApi('PUT', `/api/entities/${editingEntityId}`, payload);
+        showToast('설정을 수정했습니다.');
+      } else {
+        let created = null;
+        if (state.online) {
+          const res = await callApi('POST', '/api/entities', payload);
+          if (res.ok && res.data.entity) created = res.data.entity;
+        }
+        if (!created) created = { id: Date.now(), ...payload };
+        state.entities.push(created);
+        showToast('새 설정을 추가했습니다.');
       }
-      if (!created) created = { id: Date.now(), ...payload };
-      state.entities.push(created);
       e.target.reset();
       closeModals();
       renderWikiPage();
       updateCountsAndQuickWiki();
-      showToast('새 설정을 추가했습니다.');
     });
 
     document.getElementById('timeline-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const payload = {
-        novel_id: 1,
+        novel_id: state.activeNovelId || 1,
         episode_ref: document.getElementById('tl-ep').value.trim(),
         era_label: document.getElementById('tl-era').value.trim(),
         title: document.getElementById('tl-title').value.trim(),
         description: document.getElementById('tl-desc').value.trim(),
         sort_order: state.timeline.length + 1
       };
-      let created = null;
-      if (state.online) {
-        const res = await callApi('POST', '/api/timeline', payload);
-        if (res.ok && res.data.event) created = res.data.event;
+      if (editingTimelineId !== null) {
+        const target = state.timeline.find(x => x.id === editingTimelineId);
+        if (target) Object.assign(target, payload);
+        if (state.online) await callApi('PUT', `/api/timeline/${editingTimelineId}`, payload);
+        showToast('연표 사건을 수정했습니다.');
+      } else {
+        let created = null;
+        if (state.online) {
+          const res = await callApi('POST', '/api/timeline', payload);
+          if (res.ok && res.data.event) created = res.data.event;
+        }
+        if (!created) created = { id: Date.now(), ...payload };
+        state.timeline.push(created);
+        showToast('연표 사건을 추가했습니다.');
       }
-      if (!created) created = { id: Date.now(), ...payload };
-      state.timeline.push(created);
       e.target.reset();
       closeModals();
       renderWikiPage();
-      showToast('연표 사건을 추가했습니다.');
     });
 
     // =========================================================================
