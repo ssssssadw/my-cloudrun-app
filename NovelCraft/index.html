@@ -1286,33 +1286,43 @@
       showToast('연표 사건을 삭제했습니다.');
     }
 
-    const CHARACTER_DESC_TEMPLATE = [
-      '[핵심 욕망 & 결핍] 무엇을 원하고, 무엇이 없어서 흔들리는가',
-      '예) 인정받고 싶지만 들키면 끝나는 비밀을 쥔 수석',
-      '',
-      '[방어기제/습관] 위기 때 가장 먼저 나오는 행동',
-      '예) 농담으로 넘김 / 시선 회피 / 과도한 친절',
-      '',
-      '[말투 지문] 문장 길이, 종결어미, 금지어',
-      '예) 단답 위주, 존댓말인데 끝이 서늘함',
-      '',
-      '[관계 렌즈] 주연/히로인/라이벌을 부르는 기준',
-      '예) "이용 가치" → "신경 쓰이는 변수"',
-      '',
-      '[약점·트리거] 이 단어나 상황이 나오면 이성을 잃음',
-      "예) '무능', '배신', 특정 호칭"
-    ].join('\n');
+    const ENTITY_DESC_TEMPLATES = {
+      '인물': [
+        '[핵심 욕망 & 결핍] 무엇을 원하고, 무엇이 없어서 흔들리는가',
+        '예) 인정받고 싶지만 들키면 끝나는 비밀을 쥔 수석',
+        '',
+        '[방어기제/습관] 위기 때 가장 먼저 나오는 행동',
+        '예) 농담으로 넘김 / 시선 회피 / 과도한 친절',
+        '',
+        '[말투 지문] 문장 길이, 종결어미, 금지어',
+        '예) 단답 위주, 존댓말인데 끝이 서늘함',
+        '',
+        '[관계 렌즈] 주연/히로인/라이벌을 부르는 기준',
+        '예) "이용 가치" → "신경 쓰이는 변수"',
+        '',
+        '[약점·트리거] 이 단어나 상황이 나오면 이성을 잃음',
+        "예) '무능', '배신', 특정 호칭"
+      ].join('\n'),
+      '상태창/스킬': [
+        '[작동 원리 (1문장)] 힘이 생기는 출처와 조건 (예: "감정 소모가 클수록 출력이 오른다")',
+        '',
+        '[비용·부작용] 남용할 때 오는 손해 (기억 손실, 신체 훼손, 사회적 낙인, 경제적 파산)',
+        '',
+        '[경계·예외] 규칙이 어긋나는 틈 (특정 시간, 금기 아이템, 주인공만의 특이 체질)',
+        '',
+        '[사회적 제재] 이 세계의 법·길드·학교·여론이 그 규칙을 어떻게 통제하는가'
+      ].join('\n')
+    };
 
     function applyEntityCategoryTemplate() {
       if (editingEntityId !== null) return;
       const cat = document.getElementById('ent-cat').value;
       const descEl = document.getElementById('ent-desc');
       const cur = descEl.value.trim();
-      if (cat === '인물') {
-        if (!cur) descEl.value = CHARACTER_DESC_TEMPLATE;
-      } else {
-        if (cur === CHARACTER_DESC_TEMPLATE.trim()) descEl.value = '';
-      }
+      const allTemplates = Object.values(ENTITY_DESC_TEMPLATES).map(t => t.trim());
+      const isUntouched = !cur || allTemplates.includes(cur);
+      if (!isUntouched) return;
+      descEl.value = ENTITY_DESC_TEMPLATES[cat] || '';
     }
 
     document.getElementById('ent-cat').addEventListener('change', applyEntityCategoryTemplate);
