@@ -14,10 +14,21 @@ CREATE TABLE IF NOT EXISTS public.novels (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- 1-B. 소목차 테이블 (subchapters)
+CREATE TABLE IF NOT EXISTS public.subchapters (
+    id BIGSERIAL PRIMARY KEY,
+    novel_id BIGINT NOT NULL REFERENCES public.novels(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- 2. 회차 테이블 (episodes)
 CREATE TABLE IF NOT EXISTS public.episodes (
     id BIGSERIAL PRIMARY KEY,
     novel_id BIGINT NOT NULL REFERENCES public.novels(id) ON DELETE CASCADE,
+    subchapter_id BIGINT REFERENCES public.subchapters(id) ON DELETE CASCADE,
     episode_no INTEGER NOT NULL,
     title TEXT NOT NULL,
     content TEXT NOT NULL DEFAULT '',
@@ -26,8 +37,7 @@ CREATE TABLE IF NOT EXISTS public.episodes (
     char_count_no_spaces INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'draft', -- draft | completed | published
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (novel_id, episode_no)
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 -- 3. 설정 위키 엔티티 테이블 (entities: 인물/세력/상태창·스킬/지명)
@@ -84,6 +94,7 @@ CREATE TABLE IF NOT EXISTS public.ai_logs (
 -- Row Level Security (RLS) 활성화 및 기본 정책
 -- ============================================================================
 ALTER TABLE public.novels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.subchapters ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.episodes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.entities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.relations ENABLE ROW LEVEL SECURITY;
@@ -94,7 +105,7 @@ DO $$
 DECLARE
     tbl TEXT;
 BEGIN
-    FOREACH tbl IN ARRAY ARRAY['novels', 'episodes', 'entities', 'relations', 'timeline_events'] LOOP
+    FOREACH tbl IN ARRAY ARRAY['novels', 'subchapters', 'episodes', 'entities', 'relations', 'timeline_events'] LOOP
         IF NOT EXISTS (
             SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = tbl AND policyname = 'novelcraft_public_read_' || tbl
         ) THEN
