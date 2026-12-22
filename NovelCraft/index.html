@@ -393,8 +393,9 @@
           <span>연관 설정 위키 빠른 참조</span>
           <span id="matched-count-badge" class="badge badge-info tnum">0건</span>
         </div>
-        <div style="margin-bottom:8px;">
-          <select id="quick-wiki-novel-select" class="input" style="min-height:38px; font-size:12.5px; padding:0 10px;" aria-label="빠른 참조 작품 폴더 선택"></select>
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <select id="quick-wiki-novel-select" class="input" style="min-height:38px; font-size:12.5px; padding:0 10px; flex:1; min-width:0;" aria-label="빠른 참조 작품 폴더 선택"></select>
+          <button id="btn-quick-export-wiki" type="button" class="btn btn-sm" title="선택된 작품 설정 TXT 내보내기" style="min-width:38px; padding:0 8px;"><span class="material-symbols-outlined">download</span></button>
         </div>
         <div id="quick-wiki-chips" class="chip-row" style="margin-bottom:10px;">
           <button class="chip active" data-cat="전체">전체</button>
@@ -503,6 +504,7 @@
           <strong id="wiki-active-novel-title" style="font-size:16px;">-</strong>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button id="btn-export-wiki-txt" class="btn" type="button"><span class="material-symbols-outlined">download</span>설정 TXT 내보내기</button>
           <button id="btn-open-entity-modal" class="btn btn-primary" type="button"><span class="material-symbols-outlined">add</span>새 설정 추가</button>
           <button id="btn-open-timeline-modal" class="btn" type="button"><span class="material-symbols-outlined">event</span>연표 사건 추가</button>
         </div>
@@ -1781,6 +1783,77 @@
           switchPage(isWiki ? 'admin' : 'wiki');
         }
       });
+    });
+
+    function exportNovelSettingsTxt(novelId) {
+      const targetId = novelId || state.activeNovelId;
+      const novel = state.novels.find(n => n.id === targetId);
+      if (!novel) { showToast('내보낼 작품 폴더를 먼저 선택해 주세요.'); return; }
+
+      const novelEntities = state.entities.filter(e => (e.novel_id || 1) === targetId);
+      const novelRelations = state.relations.filter(r => (r.novel_id || 1) === targetId);
+      const novelTimeline = state.timeline.filter(t => (t.novel_id || 1) === targetId);
+      const entMap = Object.fromEntries(novelEntities.map(e => [e.id, e.name]));
+
+      const categories = ['세계관', '인물', '세력', '상태창/스킬', '지명'];
+      const lines = [
+        `============================================================`,
+        `[NovelCraft 설정집] ${novel.title}`,
+        `내보내기 일시: ${new Date().toLocaleString('ko-KR')}`,
+        `총 설정 수: ${novelEntities.length}건 | 관계: ${novelRelations.length}건 | 연표: ${novelTimeline.length}건`,
+        `============================================================`,
+        ''
+      ];
+
+      categories.forEach(cat => {
+        const items = novelEntities.filter(e => e.category === cat);
+        if (!items.length) return;
+        lines.push(`■ [${cat}] (${items.length}건)`);
+        lines.push(`------------------------------------------------------------`);
+        items.forEach((e, idx) => {
+          lines.push(`${idx + 1}. ${e.name}${e.subtitle ? ` (${e.subtitle})` : ''}`);
+          lines.push(e.description || '(설명 없음)');
+          lines.push('');
+        });
+      });
+
+      if (novelRelations.length) {
+        lines.push(`■ [인물 간 관계도] (${novelRelations.length}건)`);
+        lines.push(`------------------------------------------------------------`);
+        novelRelations.forEach(r => {
+          const src = entMap[r.source_entity_id] || '?';
+          const tgt = entMap[r.target_entity_id] || '?';
+          lines.push(`- ${src} → ${tgt} [${r.relation_type}]${r.description ? `: ${r.description}` : ''}`);
+        });
+        lines.push('');
+      }
+
+      if (novelTimeline.length) {
+        lines.push(`■ [사건 연표 (타임라인)] (${novelTimeline.length}건)`);
+        lines.push(`------------------------------------------------------------`);
+        novelTimeline.forEach((ev, idx) => {
+          lines.push(`${idx + 1}. [${ev.episode_ref || '연표'}${ev.era_label ? ` / ${ev.era_label}` : ''}] ${ev.title}`);
+          lines.push(`   ${ev.description || ''}`);
+        });
+        lines.push('');
+      }
+
+      const txt = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const safeName = novel.title.replace(/[^\w가-힣\s.-]/g, '').trim() || 'novel';
+      a.download = `${safeName}_설정집.txt`;
+      a.click();
+      showToast(`'${novel.title}' 설정집 TXT 파일을 내보냈습니다.`);
+    }
+
+    document.getElementById('btn-export-wiki-txt').addEventListener('click', () => {
+      exportNovelSettingsTxt(state.activeNovelId);
+    });
+
+    document.getElementById('btn-quick-export-wiki').addEventListener('click', () => {
+      exportNovelSettingsTxt(state.quickWikiNovelId || state.activeNovelId);
     });
 
     document.getElementById('quick-wiki-novel-select').addEventListener('change', (e) => {
