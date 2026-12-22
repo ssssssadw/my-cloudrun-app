@@ -76,6 +76,18 @@ CREATE TABLE IF NOT EXISTS public.timeline_events (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- 5-B. 회차 로그 테이블 (episode_logs: 연재 시작 후 소목차별 회차 로그)
+CREATE TABLE IF NOT EXISTS public.episode_logs (
+    id BIGSERIAL PRIMARY KEY,
+    novel_id BIGINT NOT NULL REFERENCES public.novels(id) ON DELETE CASCADE,
+    subchapter_id BIGINT NOT NULL REFERENCES public.subchapters(id) ON DELETE CASCADE,
+    episode_label TEXT NOT NULL DEFAULT '',
+    log_date TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- 6. AI 호출 및 가드레일 로그 테이블 (ai_logs)
 CREATE TABLE IF NOT EXISTS public.ai_logs (
     id BIGSERIAL PRIMARY KEY,
@@ -99,13 +111,14 @@ ALTER TABLE public.episodes ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.entities ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.relations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.timeline_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.episode_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_logs ENABLE ROW LEVEL SECURITY;
 
 DO $$
 DECLARE
     tbl TEXT;
 BEGIN
-    FOREACH tbl IN ARRAY ARRAY['novels', 'subchapters', 'episodes', 'entities', 'relations', 'timeline_events'] LOOP
+    FOREACH tbl IN ARRAY ARRAY['novels', 'subchapters', 'episodes', 'entities', 'relations', 'timeline_events', 'episode_logs'] LOOP
         IF NOT EXISTS (
             SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = tbl AND policyname = 'novelcraft_public_read_' || tbl
         ) THEN
