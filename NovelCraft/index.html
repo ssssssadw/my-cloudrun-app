@@ -587,6 +587,35 @@
     </form>
   </div>
 
+  <!-- Modal: 소목차 회차 로그 (날짜/사건 요약/바뀐 관계/남은 떡밥) -->
+  <div id="episode-log-modal" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:620px; max-height:88vh; overflow-y:auto;">
+      <div class="section-head">
+        <span id="eplog-modal-title" style="font-size:16px;">회차 로그</span>
+        <button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button>
+      </div>
+      <p class="card-sub">매 화가 끝날 때마다 날짜, 사건 요약, 바뀐 관계, 남은 떡밥을 기록하고 수정·삭제할 수 있습니다.</p>
+
+      <form id="eplog-form" style="display:flex; flex-direction:column; gap:8px; padding:12px; background:var(--panel); border:1px solid var(--border); border-radius:var(--radius);">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <input id="eplog-label" class="input" type="text" placeholder="회차 (예: 34화)" required />
+          <input id="eplog-date" class="input tnum" type="date" />
+        </div>
+        <textarea id="eplog-content" class="input" style="min-height:130px; padding:10px; line-height:1.55; resize:vertical;" placeholder="사건 요약 / 바뀐 관계 / 남은 떡밥 등을 자유롭게 작성하세요" required></textarea>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button id="eplog-cancel-edit" type="button" class="btn btn-sm hidden" onclick="resetEpisodeLogForm()">수정 취소</button>
+          <button id="eplog-submit-btn" type="submit" class="btn btn-sm btn-primary">회차 로그 저장</button>
+        </div>
+      </form>
+
+      <div class="section-head" style="margin-top:4px;">
+        <span>저장된 회차 로그</span>
+        <span id="eplog-count-badge" class="badge badge-info tnum">0건</span>
+      </div>
+      <div id="eplog-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+
   <!-- Modal: 공용 삭제 확인 모달 -->
   <div id="confirm-modal" class="modal-backdrop hidden">
     <div class="modal">
@@ -613,6 +642,7 @@
       entities: [],
       relations: [],
       timeline: [],
+      episodeLogs: [],
       activeNovelId: null,
       expandedNovelIds: new Set(),
       expandedSubIds: new Set(),
@@ -659,6 +689,9 @@
         { id: 1, episode_ref: '12화', era_label: '제국력 412년 겨울', title: '북부 변경의 각성과 아카데미 입학', description: '강시우가 냉기 마검술을 각성하고 아카데미에 입학.' },
         { id: 2, episode_ref: '33화', era_label: '제국력 413년 봄', title: '카르밀라 마탑주와의 비밀 계약', description: '지하 서고 열쇠를 건네받으며 자정까지 기한부 계약 체결.' },
         { id: 3, episode_ref: '34화', era_label: '제국력 413년 봄 (현재)', title: '북부 아르카나 마탑 결계 균열 사건', description: '황실 기사단의 감시를 피해 마탑 지하 서고 균열에 도달.' }
+      ],
+      episodeLogs: [
+        { id: 1, novel_id: 1, subchapter_id: 2, episode_label: '33화', log_date: '2026-12-22', content: '[사건 요약] 카르밀라 마탑주와 자정 기한부 비밀 계약을 체결하고 지하 서고 열쇠 확보.\n[바뀐 관계] 강시우 ↔ 카르밀라: 경계 → 임시 비밀 계약 관계\n[남은 떡밥] 마탑 지하 3층 봉인진의 진짜 주인, 황실 기사단의 내통자 여부' }
       ]
     };
 
@@ -696,6 +729,7 @@
         state.entities = res.data.entities;
         state.relations = res.data.relations;
         state.timeline = res.data.timeline;
+        state.episodeLogs = res.data.episode_logs || [];
         document.getElementById('api-mode-badge').textContent = res.data.ai_configured ? 'Cloud Run + Gemini 연결됨' : 'Cloud Run 연결됨';
       } else {
         state.online = false;
@@ -705,6 +739,7 @@
         state.entities = JSON.parse(JSON.stringify(LOCAL_SEED.entities));
         state.relations = JSON.parse(JSON.stringify(LOCAL_SEED.relations));
         state.timeline = JSON.parse(JSON.stringify(LOCAL_SEED.timeline));
+        state.episodeLogs = JSON.parse(JSON.stringify(LOCAL_SEED.episodeLogs));
         document.getElementById('api-mode-badge').textContent = '로컬 스튜디오 모드';
       }
 
@@ -797,6 +832,7 @@
                     <span class="tree-row-label" style="font-size:12.5px;">${escapeHtml(sub.title)}</span>
                   </button>
                   <div class="tree-icon-actions">
+                    <button type="button" class="icon-btn" title="회차 로그 작성/보기" onclick="openEpisodeLogModal(${sub.id})" style="color:var(--primary);"><span class="material-symbols-outlined">history_edu</span></button>
                     <button type="button" class="icon-btn" title="소목차 이름 변경" onclick="promptRenameSubchapter(${sub.id})"><span class="material-symbols-outlined">edit</span></button>
                     <button type="button" class="icon-btn danger" title="소목차 삭제" onclick="confirmDeleteSubchapter(${sub.id})"><span class="material-symbols-outlined">delete</span></button>
                   </div>
@@ -1342,13 +1378,124 @@
       document.getElementById('timeline-modal-submit').textContent = '저장';
       document.getElementById('timeline-modal').classList.remove('hidden');
     });
+    // --- 소목차별 회차 로그 CRUD ---
+    let activeLogSubId = null;
+    let editingLogId = null;
+    const EPISODE_LOG_TEMPLATE = [
+      '[사건 요약] ',
+      '[바뀐 관계] ',
+      '[남은 떡밥] '
+    ].join('\n');
+
+    function todayDateStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function openEpisodeLogModal(subId) {
+      const sub = state.subchapters.find(s => s.id === subId);
+      if (!sub) return;
+      activeLogSubId = subId;
+      document.getElementById('eplog-modal-title').textContent = `회차 로그 — ${sub.title}`;
+      resetEpisodeLogForm();
+      renderEpisodeLogList();
+      document.getElementById('episode-log-modal').classList.remove('hidden');
+    }
+
+    function resetEpisodeLogForm() {
+      editingLogId = null;
+      document.getElementById('eplog-label').value = '';
+      document.getElementById('eplog-date').value = todayDateStr();
+      document.getElementById('eplog-content').value = EPISODE_LOG_TEMPLATE;
+      document.getElementById('eplog-submit-btn').textContent = '회차 로그 저장';
+      document.getElementById('eplog-cancel-edit').classList.add('hidden');
+    }
+
+    function renderEpisodeLogList() {
+      const logs = state.episodeLogs.filter(l => l.subchapter_id === activeLogSubId);
+      document.getElementById('eplog-count-badge').textContent = `${logs.length}건`;
+      const box = document.getElementById('eplog-list');
+      if (!logs.length) {
+        box.innerHTML = `<div class="card" style="text-align:center;"><p class="card-sub">아직 작성된 회차 로그가 없습니다. 위 양식에서 첫 로그를 기록해 보세요.</p></div>`;
+        return;
+      }
+      box.innerHTML = logs.map(l => `
+        <article class="card" style="padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="badge badge-info">${escapeHtml(l.episode_label || '회차')}</span>
+              <span class="tnum" style="font-size:12px; color:var(--text-sub);">${escapeHtml(l.log_date || '')}</span>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-sm btn-soft" onclick="startEditEpisodeLog(${l.id})">수정</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteEpisodeLog(${l.id})">삭제</button>
+            </div>
+          </div>
+          <p class="card-body" style="white-space:pre-wrap; color:var(--text);">${escapeHtml(l.content)}</p>
+        </article>`).join('');
+    }
+
+    function startEditEpisodeLog(logId) {
+      const item = state.episodeLogs.find(l => l.id === logId);
+      if (!item) return;
+      editingLogId = logId;
+      document.getElementById('eplog-label').value = item.episode_label || '';
+      document.getElementById('eplog-date').value = item.log_date || todayDateStr();
+      document.getElementById('eplog-content').value = item.content || '';
+      document.getElementById('eplog-submit-btn').textContent = '수정 저장';
+      document.getElementById('eplog-cancel-edit').classList.remove('hidden');
+      document.getElementById('eplog-content').focus();
+    }
+
+    async function deleteEpisodeLog(logId) {
+      if (state.online) await callApi('DELETE', `/api/episode-logs/${logId}`);
+      state.episodeLogs = state.episodeLogs.filter(l => l.id !== logId);
+      if (editingLogId === logId) resetEpisodeLogForm();
+      renderEpisodeLogList();
+      showToast('회차 로그를 삭제했습니다.');
+    }
+
+    document.getElementById('eplog-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeLogSubId) return;
+      const sub = state.subchapters.find(s => s.id === activeLogSubId);
+      const payload = {
+        novel_id: sub ? sub.novel_id : (state.activeNovelId || 1),
+        subchapter_id: activeLogSubId,
+        episode_label: document.getElementById('eplog-label').value.trim(),
+        log_date: document.getElementById('eplog-date').value,
+        content: document.getElementById('eplog-content').value.trim()
+      };
+      if (!payload.content) return;
+
+      if (editingLogId !== null) {
+        const target = state.episodeLogs.find(l => l.id === editingLogId);
+        if (target) Object.assign(target, payload);
+        if (state.online) await callApi('PUT', `/api/episode-logs/${editingLogId}`, payload);
+        showToast('회차 로그를 수정했습니다.');
+      } else {
+        let created = null;
+        if (state.online) {
+          const res = await callApi('POST', '/api/episode-logs', payload);
+          if (res.ok && res.data.log) created = res.data.log;
+        }
+        if (!created) created = { id: Date.now(), ...payload };
+        state.episodeLogs.unshift(created);
+        showToast('회차 로그를 저장했습니다.');
+      }
+      resetEpisodeLogForm();
+      renderEpisodeLogList();
+    });
+
     function closeModals() {
       document.getElementById('entity-modal').classList.add('hidden');
       document.getElementById('timeline-modal').classList.add('hidden');
       document.getElementById('name-modal').classList.add('hidden');
       document.getElementById('confirm-modal').classList.add('hidden');
+      document.getElementById('episode-log-modal').classList.add('hidden');
       editingEntityId = null;
       editingTimelineId = null;
+      editingLogId = null;
       nameModalCallback = null;
       confirmModalCallback = null;
     }
