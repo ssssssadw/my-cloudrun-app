@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NovelCraft — 웹소설 올인원 창작 플랫폼</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@400;500;600&display=block" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #2563EB;
+      --on-primary: #FFFFFF;
+      --primary-container: #DBEAFE;
+      --on-primary-container: #1E3A8A;
+      --secondary: #475569;
+      --secondary-container: #F1F5F9;
+      --success: #15803D;
+      --success-container: #DCFCE7;
+      --on-success-container: #14532D;
+      --warning: #B45309;
+      --warning-container: #FEF3C7;
+      --on-warning-container: #78350F;
+      --error: #DC2626;
+      --error-container: #FEE2E2;
+      --on-error-container: #7F1D1D;
+      --bg: #FFFFFF;
+      --panel: #F7F8FA;
+      --container: #F1F3F6;
+      --border: #E5E7EB;
+      --text: #111827;
+      --text-sub: #4B5563;
+      --text-muted: #9CA3AF;
+      --radius-sm: 6px;
+      --radius: 8px;
+      --radius-md: 12px;
+      --radius-full: 9999px;
+      --font-sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'Spline Sans Mono', ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; max-width: 100vw; overflow-x: hidden;
+      background: var(--bg); color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tnum { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .material-symbols-outlined { font-size: 19px; vertical-align: middle; line-height: 1; }
+    .hidden { display: none !important; }
+
+    /* Top Navigation Bar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      height: 60px; padding: 0 16px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-logo {
+      width: 36px; height: 36px; border-radius: var(--radius);
+      background: var(--primary); color: var(--on-primary);
+      display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.2px; white-space: nowrap; }
+    .brand-sub { font-size: 12px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .top-tabs { display: flex; align-items: center; gap: 4px; background: var(--panel); padding: 4px; border-radius: var(--radius); border: 1px solid var(--border); }
+    .top-tab {
+      min-height: 36px; padding: 0 12px; border: none; border-radius: var(--radius-sm);
+      background: transparent; color: var(--text-sub); font-family: inherit;
+      font-size: 13px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 120ms ease-out, color 120ms ease-out; white-space: nowrap;
+    }
+    .top-tab.active { background: var(--bg); color: var(--primary); border: 1px solid var(--border); }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+    /* Buttons (Min Touch Target 44x44) */
+    .btn {
+      min-height: 44px; min-width: 44px; padding: 0 14px;
+      border-radius: var(--radius); border: 1px solid var(--border);
+      background: var(--bg); color: var(--text);
+      font-family: inherit; font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer; transition: opacity 120ms ease-out, background 120ms ease-out;
+      white-space: nowrap;
+    }
+    .btn:hover { background: var(--panel); }
+    .btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .btn-primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .btn-primary:hover { opacity: 0.92; background: var(--primary); }
+    .btn-soft { background: var(--primary-container); color: var(--on-primary-container); border-color: transparent; }
+    .btn-soft:hover { opacity: 0.9; background: var(--primary-container); }
+    .btn-danger { background: var(--error-container); color: var(--on-error-container); border-color: transparent; }
+    .btn-sm { min-height: 38px; padding: 0 10px; font-size: 12px; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: var(--radius-full);
+      font-size: 12px; font-weight: 500; white-space: nowrap;
+    }
+    .badge-success { background: var(--success-container); color: var(--on-success-container); }
+    .badge-warning { background: var(--warning-container); color: var(--on-warning-container); }
+    .badge-error { background: var(--error-container); color: var(--on-error-container); }
+    .badge-info { background: var(--primary-container); color: var(--on-primary-container); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+    /* 3-Column Desktop Editor Workspace */
+    .editor-shell {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr) 340px;
+      min-height: calc(100vh - 60px);
+    }
+    .side-panel {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 16px;
+      overflow-y: auto; max-height: calc(100vh - 60px);
+    }
+    .right-panel {
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      display: flex; flex-direction: column; gap: 14px;
+      overflow-y: auto; max-height: calc(100vh - 60px);
+    }
+    .center-canvas {
+      background: var(--bg);
+      padding: 24px 28px 80px;
+      display: flex; flex-direction: column; align-items: center;
+      overflow-y: auto; max-height: calc(100vh - 60px);
+    }
+    .prose-wrap { width: 100%; max-width: 720px; display: flex; flex-direction: column; gap: 14px; }
+
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 13px; font-weight: 700; color: var(--text);
+    }
+
+    /* Episode List */
+    .ep-list { display: flex; flex-direction: column; gap: 6px; }
+    .ep-item {
+      width: 100%; min-height: 44px; text-align: left; padding: 10px 12px;
+      border-radius: var(--radius); border: 1px solid transparent;
+      background: var(--bg); color: var(--text); cursor: pointer;
+      display: flex; flex-direction: column; gap: 3px; font-family: inherit;
+      transition: border-color 120ms ease-out;
+    }
+    .ep-item:hover { border-color: var(--primary); }
+    .ep-item.active { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
+    .ep-item-title { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ep-item-meta { font-size: 11px; color: var(--text-sub); display: flex; justify-content: space-between; }
+
+    /* Filter Chips */
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      min-height: 34px; padding: 0 11px; border-radius: var(--radius-full);
+      border: 1px solid var(--border); background: var(--bg); color: var(--text-sub);
+      font-size: 12px; font-weight: 500; cursor: pointer; font-family: inherit;
+    }
+    .chip.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+
+    /* Cards */
+    .card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: var(--radius-md); padding: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text); margin: 0; }
+    .card-sub { font-size: 12px; color: var(--text-sub); margin: 0; }
+    .card-body { font-size: 13px; color: var(--text-sub); line-height: 1.55; margin: 0; }
+
+    /* Editor Inputs */
+    .ep-title-input {
+      width: 100%; border: none; border-bottom: 1px solid var(--border);
+      padding: 8px 0 12px; font-size: 24px; font-weight: 700; color: var(--text);
+      font-family: var(--font-sans); outline: none; background: transparent;
+    }
+    .ep-title-input:focus { border-bottom-color: var(--primary); }
+    .editor-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 12px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--border);
+      font-size: 12px; color: var(--text-sub);
+    }
+    .manuscript-area {
+      width: 100%; min-height: 520px; border: none; resize: vertical; outline: none;
+      font-family: var(--font-sans); font-size: 16px; line-height: 1.85; color: var(--text);
+      background: transparent; padding: 8px 0;
+    }
+
+    /* AI Chat */
+    .chat-box {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 240px; overflow-y: auto; padding: 4px 0;
+    }
+    .chat-msg {
+      padding: 10px 12px; border-radius: var(--radius-md); font-size: 13px; line-height: 1.5;
+      word-break: break-word;
+    }
+    .chat-user { background: var(--primary-container); color: var(--on-primary-container); align-self: flex-end; max-width: 90%; }
+    .chat-ai { background: var(--bg); border: 1px solid var(--border); color: var(--text); align-self: flex-start; max-width: 95%; }
+    .chat-guardrail { background: var(--warning-container); color: var(--on-warning-container); border: 1px solid #FDE68A; }
+    .chat-form { display: flex; gap: 6px; }
+    .input {
+      min-height: 44px; width: 100%; padding: 0 12px;
+      border-radius: var(--radius); border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-family: inherit; font-size: 14px;
+    }
+    .input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-container); }
+
+    /* Wiki & Timeline Page */
+    .page-container { max-width: 1120px; margin: 0 auto; padding: 24px 20px 88px; display: flex; flex-direction: column; gap: 20px; }
+    .wiki-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+    .timeline-list { display: flex; flex-direction: column; gap: 12px; border-left: 2px solid var(--primary-container); padding-left: 16px; margin-left: 8px; }
+    .timeline-item { position: relative; }
+    .timeline-dot {
+      position: absolute; left: -23px; top: 16px; width: 12px; height: 12px;
+      border-radius: 50%; background: var(--primary); border: 2px solid var(--bg);
+    }
+
+    /* Admin Table */
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    th { background: var(--panel); font-weight: 600; color: var(--text-sub); white-space: nowrap; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(17, 24, 39, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal {
+      width: 100%; max-width: 460px; background: var(--bg); border-radius: var(--radius-md);
+      border: 1px solid var(--border); padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+
+    /* Mobile Bottom Navigation (360px ~ 767px) */
+    .mobile-bottom-nav { display: none; }
+    .toast {
+      position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 70;
+      background: #1F2937; color: #F9FAFB; padding: 10px 16px; border-radius: var(--radius);
+      font-size: 13px; font-weight: 500; box-shadow: 0 6px 20px rgba(0,0,0,0.18);
+    }
+
+    @media (max-width: 1024px) {
+      .editor-shell { grid-template-columns: 240px minmax(0, 1fr) 300px; }
+    }
+
+    @media (max-width: 767px) {
+      .topbar { padding: 0 12px; height: 56px; }
+      .brand-sub { display: none; }
+      .top-tabs { display: none; }
+      .desktop-only { display: none !important; }
+      .editor-shell { display: block; min-height: calc(100vh - 116px); }
+      .side-panel, .right-panel {
+        display: none; position: fixed; inset: 56px 0 60px 0; z-index: 35;
+        max-height: none; border: none;
+      }
+      .side-panel.mobile-open, .right-panel.mobile-open { display: flex; }
+      .center-canvas { max-height: none; padding: 16px 14px 88px; }
+      .ep-title-input { font-size: 20px; }
+      .page-container { padding: 16px 14px 88px; }
+      .wiki-grid { grid-template-columns: 1fr; }
+
+      .mobile-bottom-nav {
+        position: fixed; bottom: 0; left: 0; right: 0; z-index: 45; height: 60px;
+        background: var(--bg); border-top: 1px solid var(--border);
+        display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px 6px; gap: 4px;
+      }
+      .m-nav-btn {
+        min-height: 44px; border: none; border-radius: var(--radius-sm);
+        background: transparent; color: var(--text-sub); font-family: inherit;
+        font-size: 11px; font-weight: 600; cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      }
+      .m-nav-btn.active { color: var(--primary); background: var(--primary-container); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">N</div>
+      <div style="min-width:0;">
+        <div class="brand-title">NovelCraft</div>
+        <div id="novel-title-sub" class="brand-sub">북부 변경의 냉기 마검사</div>
+      </div>
+    </div>
+
+    <nav class="top-tabs" aria-label="주 메뉴">
+      <button class="top-tab active" data-page="editor"><span class="material-symbols-outlined">edit_note</span>집필 에디터</button>
+      <button class="top-tab" data-page="wiki"><span class="material-symbols-outlined">menu_book</span>설정 위키 &amp; 타임라인</button>
+      <button class="top-tab" data-page="admin"><span class="material-symbols-outlined">admin_panel_settings</span>관리자 (/admin)</button>
+    </nav>
+
+    <div class="top-actions">
+      <span id="save-badge" class="badge badge-success desktop-only"><span class="dot" style="background:var(--success);"></span>자동 저장됨</span>
+      <button id="btn-export" class="btn desktop-only" type="button"><span class="material-symbols-outlined">download</span>내보내기</button>
+      <button id="btn-copy-novelpia" class="btn btn-primary" type="button"><span class="material-symbols-outlined">content_copy</span><span>노벨피아 복사</span></button>
+    </div>
+  </header>
+
+  <!-- ==================== PAGE 1: MAIN EDITOR ==================== -->
+  <div id="page-editor" class="editor-shell">
+    <!-- Left Sidebar: Episodes + Quick Wiki -->
+    <aside id="left-drawer" class="side-panel">
+      <div>
+        <div class="section-head" style="margin-bottom:8px;">
+          <span>작품 · 회차 목록</span>
+          <button id="btn-new-episode" class="btn btn-sm" type="button" title="새 회차 추가"><span class="material-symbols-outlined">add</span>새 화</button>
+        </div>
+        <div id="episode-list" class="ep-list"></div>
+      </div>
+
+      <div style="border-top:1px solid var(--border); padding-top:14px;">
+        <div class="section-head" style="margin-bottom:8px;">
+          <span>연관 설정 위키 빠른 참조</span>
+          <span id="matched-count-badge" class="badge badge-info tnum">0건</span>
+        </div>
+        <div id="quick-wiki-chips" class="chip-row" style="margin-bottom:10px;">
+          <button class="chip active" data-cat="전체">전체</button>
+          <button class="chip" data-cat="인물">인물</button>
+          <button class="chip" data-cat="세력">세력</button>
+          <button class="chip" data-cat="상태창/스킬">상태창/스킬</button>
+          <button class="chip" data-cat="지명">지명</button>
+        </div>
+        <div id="quick-wiki-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </aside>
+
+    <!-- Center Manuscript Canvas -->
+    <main class="center-canvas">
+      <div class="prose-wrap">
+        <input id="ep-title-input" class="ep-title-input" type="text" placeholder="예: 34화. 북부 마탑의 균열" />
+
+        <div class="editor-toolbar">
+          <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+            <span>공백 포함 <strong id="count-with" class="tnum" style="color:var(--text);">0</strong>자</span>
+            <span>공백 제외 <strong id="count-no" class="tnum" style="color:var(--text);">0</strong>자</span>
+            <span id="novelpia-guide" class="tnum" style="color:var(--primary);">노벨피아 권장 3,000자+</span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <span id="api-mode-badge" class="badge badge-info">연동 확인 중</span>
+          </div>
+        </div>
+
+        <textarea id="manuscript-input" class="manuscript-area" placeholder="이곳에 소설 원고를 집필하세요. 본문에 등장하는 인물·스킬·지명을 입력하면 좌측 설정 위키가 자동으로 연결됩니다."></textarea>
+      </div>
+    </main>
+
+    <!-- Right Panel: AI Verification, Next Episode Suggestion, Guardrail Chat -->
+    <aside id="right-drawer" class="right-panel">
+      <div class="section-head">
+        <span>AI 브레인스토밍 &amp; 설정 검증</span>
+        <span id="conflict-badge" class="badge badge-success">충돌 0건</span>
+      </div>
+
+      <!-- Consistency Check Card -->
+      <div class="card">
+        <div class="section-head">
+          <span class="card-title">설정 충돌 알림</span>
+          <button id="btn-check-consistency" class="btn btn-sm btn-soft" type="button">설정 검증</button>
+        </div>
+        <div id="consistency-result" class="card-body">본문 작성 후 [설정 검증]을 누르면 위키 설정과의 모순을 자동 검사합니다.</div>
+      </div>
+
+      <!-- Next Episode Suggestion Card -->
+      <div class="card">
+        <div class="section-head">
+          <span class="card-title">다음 화 전개 제안</span>
+          <button id="btn-ai-suggest" class="btn btn-sm btn-soft" type="button">제안 받기</button>
+        </div>
+        <p id="ai-suggest-text" class="card-body">현재 회차와 연관된 위키·직전 요약만 선별해 토큰 비용을 최소화한 다음 전개를 제안합니다.</p>
+        <div style="display:flex; justify-content:flex-end;">
+          <button id="btn-insert-suggest" class="btn btn-sm" type="button">본문에 삽입</button>
+        </div>
+      </div>
+
+      <!-- Guardrail Chatbot Card -->
+      <div class="card" style="flex:1;">
+        <div class="section-head">
+          <span class="card-title">작품 어시스턴트 (가드레일)</span>
+          <span class="badge badge-info">작품 전용</span>
+        </div>
+        <div id="chat-box" class="chat-box">
+          <div class="chat-msg chat-ai">안녕하세요! 작품·설정·회차 전개에 대해 질문해 주세요. 작품과 무관한 질문은 가드레일에 의해 차단됩니다.</div>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" class="input" type="text" placeholder="작품/설정에 대해 질문..." required />
+          <button class="btn btn-primary" type="submit" aria-label="전송"><span class="material-symbols-outlined">send</span></button>
+        </form>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ==================== PAGE 2: WIKI & TIMELINE ==================== -->
+  <div id="page-wiki" class="page-container hidden">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+      <div>
+        <h2 style="margin:0; font-size:22px;">설정 위키 &amp; 사건 연표</h2>
+        <p style="margin:4px 0 0; font-size:13px; color:var(--text-sub);">인물·세력·상태창/스킬·지명 설정과 회차별 타임라인을 통합 관리합니다.</p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button id="btn-open-entity-modal" class="btn btn-primary" type="button"><span class="material-symbols-outlined">add</span>새 설정 추가</button>
+        <button id="btn-open-timeline-modal" class="btn" type="button"><span class="material-symbols-outlined">event</span>연표 사건 추가</button>
+      </div>
+    </div>
+
+    <div id="wiki-filter-chips" class="chip-row">
+      <button class="chip active" data-wcat="전체">전체</button>
+      <button class="chip" data-wcat="인물">인물</button>
+      <button class="chip" data-wcat="세력">세력</button>
+      <button class="chip" data-wcat="상태창/스킬">상태창/스킬</button>
+      <button class="chip" data-wcat="지명">지명</button>
+    </div>
+
+    <div id="wiki-card-grid" class="wiki-grid"></div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:6px;">인물 간 관계도 요약</h3>
+      <div id="relations-list" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+    </div>
+
+    <div>
+      <h3 style="margin:0 0 12px; font-size:17px;">사건 연표 (타임라인)</h3>
+      <div id="timeline-list" class="timeline-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== PAGE 3: ADMIN & 403 ==================== -->
+  <div id="page-admin" class="page-container hidden">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+      <div>
+        <h2 style="margin:0; font-size:22px;">관리자 대시보드 (/admin)</h2>
+        <p style="margin:4px 0 0; font-size:13px; color:var(--text-sub);">환경 변수(ADMIN_EMAIL)에 등록된 승인 관리자 계정만 접근할 수 있습니다.</p>
+      </div>
+      <form id="admin-auth-form" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <input id="admin-email-input" class="input" style="width:240px;" type="email" placeholder="관리자 이메일 입력" required />
+        <button class="btn btn-primary" type="submit">관리자 인증</button>
+      </form>
+    </div>
+
+    <!-- 403 Access Denied View -->
+    <div id="admin-403-box" class="card hidden" style="border-color:var(--error); background:#FFFBFB; align-items:center; text-align:center; padding:36px 20px;">
+      <span class="badge badge-error tnum" style="font-size:14px;">HTTP 403 FORBIDDEN</span>
+      <h3 style="margin:10px 0 4px; font-size:20px; color:var(--on-error-container);">접근 권한이 없습니다</h3>
+      <p id="admin-403-msg" class="card-body" style="max-width:460px;">승인된 관리자 이메일(ADMIN_EMAIL)로 인증된 사용자만 관리자 대시보드에 접근할 수 있습니다.</p>
+      <button id="btn-redirect-home" class="btn btn-primary" style="margin-top:10px;" type="button">에디터 메인으로 돌아가기</button>
+    </div>
+
+    <!-- Authorized Admin Dashboard -->
+    <div id="admin-content-box" class="hidden" style="display:flex; flex-direction:column; gap:16px;">
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px;">
+        <div class="card"><span class="card-sub">총 AI 호출 수</span><strong id="adm-total-calls" class="tnum" style="font-size:24px;">0</strong></div>
+        <div class="card"><span class="card-sub">가드레일 차단 건수</span><strong id="adm-blocked-calls" class="tnum" style="font-size:24px; color:var(--warning);">0</strong></div>
+        <div class="card"><span class="card-sub">평균 응답 지연</span><strong id="adm-avg-latency" class="tnum" style="font-size:24px; color:var(--primary);">0 ms</strong></div>
+        <div class="card"><span class="card-sub">DB / AI 엔진 상태</span><strong id="adm-db-mode" class="tnum" style="font-size:16px; color:var(--success);">-</strong></div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>유형</th>
+              <th>요청 요약</th>
+              <th>응답 / 결과</th>
+              <th>가드레일</th>
+              <th>컨텍스트 수</th>
+              <th>지연 (ms)</th>
+            </tr>
+          </thead>
+          <tbody id="admin-logs-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Fixed Bottom Bar -->
+  <nav class="mobile-bottom-nav" aria-label="모바일 하단 메뉴">
+    <button class="m-nav-btn active" data-mnav="write"><span class="material-symbols-outlined">edit_note</span>집필</button>
+    <button class="m-nav-btn" data-mnav="left"><span class="material-symbols-outlined">menu_book</span>회차/위키</button>
+    <button class="m-nav-btn" data-mnav="right"><span class="material-symbols-outlined">auto_awesome</span>AI 검증</button>
+    <button class="m-nav-btn" data-mnav="wiki"><span class="material-symbols-outlined">hub</span>위키/관리</button>
+  </nav>
+
+  <!-- Modal: Add Entity -->
+  <div id="entity-modal" class="modal-backdrop hidden">
+    <form id="entity-form" class="modal">
+      <div class="section-head"><span style="font-size:16px;">새 설정 위키 추가</span><button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button></div>
+      <select id="ent-cat" class="input"><option>인물</option><option>세력</option><option>상태창/스킬</option><option>지명</option></select>
+      <input id="ent-name" class="input" type="text" placeholder="이름 (예: 설원 결계)" required />
+      <input id="ent-sub" class="input" type="text" placeholder="부제/역할 (예: S급 방어 마법)" />
+      <textarea id="ent-desc" class="input" style="min-height:90px; padding:10px;" placeholder="상세 설정 설명" required></textarea>
+      <button class="btn btn-primary" type="submit">저장</button>
+    </form>
+  </div>
+
+  <!-- Modal: Add Timeline Event -->
+  <div id="timeline-modal" class="modal-backdrop hidden">
+    <form id="timeline-form" class="modal">
+      <div class="section-head"><span style="font-size:16px;">새 연표 사건 추가</span><button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button></div>
+      <input id="tl-ep" class="input" type="text" placeholder="회차 (예: 35화)" />
+      <input id="tl-era" class="input" type="text" placeholder="시점 (예: 제국력 413년 여름)" />
+      <input id="tl-title" class="input" type="text" placeholder="사건 제목" required />
+      <textarea id="tl-desc" class="input" style="min-height:80px; padding:10px;" placeholder="사건 설명" required></textarea>
+      <button class="btn btn-primary" type="submit">저장</button>
+    </form>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const GUARDRAIL_REFUSAL = '죄송합니다. 포트폴리오(작품)와 관련된 질문에만 답변할 수 있습니다.';
+    let state = {
+      novel: null,
+      episodes: [],
+      entities: [],
+      relations: [],
+      timeline: [],
+      currentEpId: null,
+      quickCat: '전체',
+      wikiCat: '전체',
+      online: false,
+      lastSuggestion: ''
+    };
+    let autosaveTimer = null;
+
+    // =========================================================================
+    // Offline Local Seed (Cloud Run 미연결 시에도 100% 동작)
+    // =========================================================================
+    const LOCAL_SEED = {
+      novel: { id: 1, title: '북부 변경의 냉기 마검사', genre: '판타지 / 아카데미' },
+      episodes: [
+        { id: 1, episode_no: 32, title: '32화. 빙결의 서약', content: '북부 변경의 설원 위에서 강시우는 자신의 한계를 넘어서며 만년빙결검의 첫 번째 공명을 이끌어냈다.', summary: '만년빙결검 공명 성공', status: 'published' },
+        { id: 2, episode_no: 33, title: '33화. 지하 서고의 그림자', content: '카르밀라 마탑주와의 비밀 계약 이후, 강시우와 이서연은 아르카나 마탑 지하 서고의 열쇠를 손에 넣었다.', summary: '마탑주와 비밀 계약', status: 'completed' },
+        { id: 3, episode_no: 34, title: '34화. 북부 마탑의 균열', content: '차가운 석조 복도 끝에서 푸른 마력광이 새어 나왔다.\n\n강시우는 허리춤의 검자루를 천천히 쥐었다. 4서클 마검사로서 단련해 온 냉기 마나가 손끝을 따라 검신으로 스며들었다.\n\n"여기가 아르카나 마탑의 지하 서고인가."\n\n그의 뒤를 따르던 이서연이 랜턴을 들어 올리며 낮게 속삭였다. "카르밀라 마탑주님과의 계약 기한은 오늘 자정까지예요. 만년빙결검의 봉인을 깨기 전에 제국 황실 기사단의 감시망부터 피해야 해요."', summary: '지하 서고 진입', status: 'draft' }
+      ],
+      entities: [
+        { id: 1, category: '인물', name: '강시우', subtitle: '주인공 · 4서클 마검사', description: '북부 변경 백작가의 서자. 12화에서 냉기 속성의 마검술을 각성한다. 화염 속성 사용 불가.', attributes: { circle: 4, forbidden_element: '화염' } },
+        { id: 2, category: '인물', name: '이서연', subtitle: '조력자 · 아카데미 수석 기록관', description: '아르카나 마탑의 고문서를 해독할 수 있는 유일한 기록관.' },
+        { id: 3, category: '인물', name: '카르밀라', subtitle: '아르카나 마탑주 · 7서클 대마법사', description: '제국 최고 마법 연구 기관의 수장. 33화에서 강시우와 비밀 계약 체결.' },
+        { id: 4, category: '상태창/스킬', name: '만년빙결검', subtitle: 'S급 고유기 · 마나 소모 40%', description: '반경 15m 내 적의 이동 속도를 70% 감소시킨다.' },
+        { id: 5, category: '세력', name: '제국 황실 기사단', subtitle: '제국 수도 치안·감찰 세력', description: '마탑 지하 서고의 고대 유물 유출을 경계하는 황실 정예 기사단.' },
+        { id: 6, category: '지명', name: '아르카나 마탑', subtitle: '제국 수도 중앙구', description: '7서클 대마법사들이 상주하는 제국 최고 마법 연구 기관.' }
+      ],
+      relations: [
+        { id: 1, source_entity_id: 1, target_entity_id: 2, relation_type: '신뢰/조력', description: '지하 서고 동행 파트너' },
+        { id: 2, source_entity_id: 1, target_entity_id: 3, relation_type: '비밀 계약', description: '자정 기한부 봉인 해제 계약' },
+        { id: 3, source_entity_id: 1, target_entity_id: 5, relation_type: '감시/대립', description: '서고 잠입 발각 시 체포 대상' }
+      ],
+      timeline: [
+        { id: 1, episode_ref: '12화', era_label: '제국력 412년 겨울', title: '북부 변경의 각성과 아카데미 입학', description: '강시우가 냉기 마검술을 각성하고 아카데미에 입학.' },
+        { id: 2, episode_ref: '33화', era_label: '제국력 413년 봄', title: '카르밀라 마탑주와의 비밀 계약', description: '지하 서고 열쇠를 건네받으며 자정까지 기한부 계약 체결.' },
+        { id: 3, episode_ref: '34화', era_label: '제국력 413년 봄 (현재)', title: '북부 아르카나 마탑 결계 균열 사건', description: '황실 기사단의 감시를 피해 마탑 지하 서고 균열에 도달.' }
+      ]
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function callApi(method, path, payload = null, headers = {}) {
+      return new Promise((resolve) => {
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(() => resolve({ ok: false, statusCode: 0, offline: true }))
+            .apiProxy(method, path, payload, headers);
+        } else {
+          resolve({ ok: false, statusCode: 0, offline: true });
+        }
+      });
+    }
+
+    // =========================================================================
+    // Bootstrap & Rendering
+    // =========================================================================
+    async function initApp() {
+      const res = await callApi('GET', '/api/bootstrap?novel_id=1');
+      if (res.ok && res.data && res.data.episodes) {
+        state.online = true;
+        state.novel = res.data.novel;
+        state.episodes = res.data.episodes;
+        state.entities = res.data.entities;
+        state.relations = res.data.relations;
+        state.timeline = res.data.timeline;
+        document.getElementById('api-mode-badge').textContent = res.data.ai_configured ? 'Cloud Run + Gemini 연결됨' : 'Cloud Run 연결됨';
+      } else {
+        state.online = false;
+        state.novel = LOCAL_SEED.novel;
+        state.episodes = JSON.parse(JSON.stringify(LOCAL_SEED.episodes));
+        state.entities = JSON.parse(JSON.stringify(LOCAL_SEED.entities));
+        state.relations = JSON.parse(JSON.stringify(LOCAL_SEED.relations));
+        state.timeline = JSON.parse(JSON.stringify(LOCAL_SEED.timeline));
+        document.getElementById('api-mode-badge').textContent = '로컬 스튜디오 모드';
+      }
+
+      document.getElementById('novel-title-sub').textContent = state.novel.title;
+      const lastEp = state.episodes[state.episodes.length - 1];
+      if (lastEp) selectEpisode(lastEp.id);
+      renderEpisodeList();
+      renderWikiPage();
+    }
+
+    function renderEpisodeList() {
+      const box = document.getElementById('episode-list');
+      box.innerHTML = state.episodes.map(ep => {
+        const active = ep.id === state.currentEpId ? 'active' : '';
+        const cnt = (ep.content || '').length.toLocaleString();
+        const stLabel = ep.status === 'published' ? '투고 완료' : (ep.status === 'completed' ? '탈고' : '집필 중');
+        return `<button type="button" class="ep-item ${active}" onclick="selectEpisode(${ep.id})">
+          <span class="ep-item-title">${escapeHtml(ep.title)}</span>
+          <span class="ep-item-meta"><span class="tnum">${cnt}자</span><span>${stLabel}</span></span>
+        </button>`;
+      }).join('');
+    }
+
+    function selectEpisode(id) {
+      const ep = state.episodes.find(e => e.id === id);
+      if (!ep) return;
+      state.currentEpId = id;
+      document.getElementById('ep-title-input').value = ep.title;
+      document.getElementById('manuscript-input').value = ep.content || '';
+      updateCountsAndQuickWiki();
+      renderEpisodeList();
+    }
+
+    function updateCountsAndQuickWiki() {
+      const text = document.getElementById('manuscript-input').value || '';
+      const withSp = text.length;
+      const noSp = text.replace(/\s+/g, '').length;
+      document.getElementById('count-with').textContent = withSp.toLocaleString();
+      document.getElementById('count-no').textContent = noSp.toLocaleString();
+      const guide = document.getElementById('novelpia-guide');
+      guide.textContent = withSp >= 3000 ? '노벨피아 분량 충족 ✓' : `노벨피아 권장까지 ${(3000 - withSp).toLocaleString()}자`;
+
+      // Live Context Matching
+      const matched = state.entities.filter(e => e.name && text.includes(e.name));
+      document.getElementById('matched-count-badge').textContent = `${matched.length}건`;
+
+      const filtered = state.entities.filter(e => state.quickCat === '전체' || e.category === state.quickCat);
+      const sorted = [...filtered].sort((a, b) => (text.includes(b.name) ? 1 : 0) - (text.includes(a.name) ? 1 : 0));
+
+      const qBox = document.getElementById('quick-wiki-list');
+      qBox.innerHTML = sorted.map(e => {
+        const hit = text.includes(e.name);
+        return `<div class="card" style="padding:10px 12px; ${hit ? 'border-color:var(--primary);' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+            <strong style="font-size:13px;">${escapeHtml(e.name)}</strong>
+            <span class="badge ${hit ? 'badge-info' : ''}" style="font-size:11px; ${hit ? '' : 'background:var(--container); color:var(--text-sub);'}">${hit ? '본문 등장' : escapeHtml(e.category)}</span>
+          </div>
+          <p class="card-sub">${escapeHtml(e.subtitle || e.category)}</p>
+          <p class="card-body" style="font-size:12px;">${escapeHtml(e.description)}</p>
+        </div>`;
+      }).join('');
+    }
+
+    function scheduleAutosave() {
+      const badge = document.getElementById('save-badge');
+      badge.className = 'badge badge-warning desktop-only';
+      badge.innerHTML = '<span class="dot" style="background:var(--warning);"></span>저장 중...';
+      clearTimeout(autosaveTimer);
+      autosaveTimer = setTimeout(saveCurrentEpisode, 1200);
+    }
+
+    async function saveCurrentEpisode() {
+      const ep = state.episodes.find(e => e.id === state.currentEpId);
+      if (!ep) return;
+      ep.title = document.getElementById('ep-title-input').value.trim() || ep.title;
+      ep.content = document.getElementById('manuscript-input').value;
+      if (state.online) {
+        await callApi('PUT', `/api/episodes/${ep.id}`, { title: ep.title, content: ep.content });
+      }
+      renderEpisodeList();
+      const badge = document.getElementById('save-badge');
+      badge.className = 'badge badge-success desktop-only';
+      badge.innerHTML = '<span class="dot" style="background:var(--success);"></span>자동 저장됨';
+    }
+
+    // =========================================================================
+    // Novelpia Copy & Export
+    // =========================================================================
+    function formatNovelpia(raw) {
+      return (raw || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean).join('\n\n');
+    }
+
+    document.getElementById('btn-copy-novelpia').addEventListener('click', async () => {
+      const formatted = formatNovelpia(document.getElementById('manuscript-input').value);
+      try {
+        await navigator.clipboard.writeText(formatted);
+        showToast(`노벨피아 투고 포맷으로 복사 완료 (${formatted.length.toLocaleString()}자)`);
+      } catch (e) {
+        showToast('클립보드 권한을 확인해 주세요.');
+      }
+    });
+
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const title = document.getElementById('ep-title-input').value || 'episode';
+      const formatted = formatNovelpia(document.getElementById('manuscript-input').value);
+      const blob = new Blob([`${title}\n\n${formatted}`], { type: 'text/plain;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${title.replace(/[^\w가-힣\s.-]/g, '')}.txt`;
+      a.click();
+      showToast('노벨피아 투고용 TXT 파일을 내보냈습니다.');
+    });
+
+    document.getElementById('btn-new-episode').addEventListener('click', async () => {
+      const nextNo = Math.max(0, ...state.episodes.map(e => e.episode_no)) + 1;
+      const payload = { novel_id: 1, episode_no: nextNo, title: `${nextNo}화. 제목 없음`, content: '', status: 'draft' };
+      let newEp = null;
+      if (state.online) {
+        const res = await callApi('POST', '/api/episodes', payload);
+        if (res.ok && res.data.episode) newEp = res.data.episode;
+      }
+      if (!newEp) newEp = { id: Date.now(), ...payload };
+      state.episodes.push(newEp);
+      selectEpisode(newEp.id);
+      showToast(`${nextNo}화를 생성했습니다.`);
+    });
+
+    // =========================================================================
+    // AI Consistency Check, Suggestion, Guardrail Chat
+    // =========================================================================
+    document.getElementById('btn-check-consistency').addEventListener('click', async () => {
+      const content = document.getElementById('manuscript-input').value;
+      const box = document.getElementById('consistency-result');
+      const badge = document.getElementById('conflict-badge');
+      box.textContent = '연관 위키 설정과 본문을 대조 검증 중...';
+
+      const res = await callApi('POST', '/api/ai/consistency-check', { novel_id: 1, episode_id: state.currentEpId, content });
+      let conflicts = [];
+      if (res.ok && res.data) {
+        conflicts = res.data.conflicts || [];
+      } else {
+        if (content.includes('강시우') && content.includes('화염')) {
+          conflicts.push({ entity: '강시우', message: "'강시우'는 화염 속성 사용 불가 설정이지만 본문에 '화염'이 등장합니다." });
+        }
+        if (content.includes('강시우') && /([5-9])\s*서클/.test(content)) {
+          conflicts.push({ entity: '강시우', message: "'강시우'의 설정 경지(4서클)를 초과하는 서클 언급이 감지되었습니다." });
+        }
+      }
+
+      if (conflicts.length === 0) {
+        badge.className = 'badge badge-success';
+        badge.textContent = '충돌 0건';
+        box.innerHTML = '<span style="color:var(--success); font-weight:600;">설정 충돌이 발견되지 않았습니다.</span>';
+      } else {
+        badge.className = 'badge badge-warning';
+        badge.textContent = `설정 충돌 ${conflicts.length}건`;
+        box.innerHTML = conflicts.map(c => `<div style="margin-bottom:6px; color:var(--on-warning-container); background:var(--warning-container); padding:8px; border-radius:6px;"><strong>[${escapeHtml(c.entity)}]</strong> ${escapeHtml(c.message)}</div>`).join('');
+      }
+    });
+
+    document.getElementById('btn-ai-suggest').addEventListener('click', async () => {
+      const title = document.getElementById('ep-title-input').value;
+      const content = document.getElementById('manuscript-input').value;
+      const out = document.getElementById('ai-suggest-text');
+      out.textContent = '연관 위키와 직전 요약만 선별해 다음 전개를 생성 중...';
+
+      const res = await callApi('POST', '/api/ai/suggest', { novel_id: 1, episode_id: state.currentEpId, title, content });
+      if (res.ok && res.data && res.data.suggestion) {
+        state.lastSuggestion = res.data.suggestion;
+      } else {
+        state.lastSuggestion = '서고 깊은 곳에서 봉인이 풀린 고대 마도서가 푸른 냉기를 내뿜으며 강시우의 검에 공명합니다. 그 순간 복도 바깥에서 황실 기사단의 철갑 소리가 울려 퍼지며 자정까지 남은 시간이 촉박해집니다.';
+      }
+      out.textContent = state.lastSuggestion;
+    });
+
+    document.getElementById('btn-insert-suggest').addEventListener('click', () => {
+      if (!state.lastSuggestion) { showToast('먼저 [제안 받기]를 실행해 주세요.'); return; }
+      const ta = document.getElementById('manuscript-input');
+      ta.value = (ta.value ? ta.value + '\n\n' : '') + `[AI 전개 메모] ${state.lastSuggestion}`;
+      updateCountsAndQuickWiki();
+      scheduleAutosave();
+      showToast('제안 내용을 본문 하단에 삽입했습니다.');
+    });
+
+    document.getElementById('chat-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inp = document.getElementById('chat-input');
+      const msg = inp.value.trim();
+      if (!msg) return;
+      inp.value = '';
+      appendChat('user', msg);
+
+      const content = document.getElementById('manuscript-input').value;
+      const res = await callApi('POST', '/api/ai/chat', { novel_id: 1, message: msg, current_content: content });
+      if (res.ok && res.data) {
+        appendChat(res.data.guardrail_triggered ? 'guardrail' : 'ai', res.data.reply);
+      } else {
+        const keywords = ['작품', '소설', '회차', '설정', '위키', '강시우', '이서연', '카르밀라', '만년빙결검', '마탑', '기사단', '전개', '포트폴리오', '노벨피아'];
+        const ok = keywords.some(k => msg.includes(k));
+        appendChat(ok ? 'ai' : 'guardrail', ok ? '연관 위키 설정을 바탕으로 검토했습니다. 캐릭터의 서클 및 마나 제약 조건을 유지하며 전개해 보세요.' : GUARDRAIL_REFUSAL);
+      }
+    });
+
+    function appendChat(type, text) {
+      const box = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = 'chat-msg ' + (type === 'user' ? 'chat-user' : (type === 'guardrail' ? 'chat-guardrail' : 'chat-ai'));
+      div.textContent = text;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // =========================================================================
+    // Wiki & Timeline Page
+    // =========================================================================
+    function renderWikiPage() {
+      const grid = document.getElementById('wiki-card-grid');
+      const filtered = state.entities.filter(e => state.wikiCat === '전체' || e.category === state.wikiCat);
+      grid.innerHTML = filtered.map(e => `
+        <article class="card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div>
+              <h3 class="card-title">${escapeHtml(e.name)}</h3>
+              <p class="card-sub">${escapeHtml(e.category)} · ${escapeHtml(e.subtitle || '-')}</p>
+            </div>
+            <button type="button" class="btn btn-sm btn-danger" onclick="deleteEntity(${e.id})">삭제</button>
+          </div>
+          <p class="card-body">${escapeHtml(e.description)}</p>
+        </article>`).join('');
+
+      const entMap = Object.fromEntries(state.entities.map(e => [e.id, e.name]));
+      document.getElementById('relations-list').innerHTML = state.relations.map(r => `
+        <span class="badge badge-info">${escapeHtml(entMap[r.source_entity_id] || '?')} → ${escapeHtml(entMap[r.target_entity_id] || '?')} (${escapeHtml(r.relation_type)})</span>
+      `).join('');
+
+      document.getElementById('timeline-list').innerHTML = state.timeline.map(ev => `
+        <div class="card timeline-item">
+          <span class="timeline-dot"></span>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span class="badge badge-info tnum">${escapeHtml(ev.episode_ref || '연표')} · ${escapeHtml(ev.era_label || '')}</span>
+            <button type="button" class="btn btn-sm" onclick="deleteTimeline(${ev.id})">삭제</button>
+          </div>
+          <h4 class="card-title">${escapeHtml(ev.title)}</h4>
+          <p class="card-body">${escapeHtml(ev.description)}</p>
+        </div>`).join('');
+    }
+
+    async function deleteEntity(id) {
+      if (state.online) await callApi('DELETE', `/api/entities/${id}`);
+      state.entities = state.entities.filter(e => e.id !== id);
+      renderWikiPage();
+      updateCountsAndQuickWiki();
+      showToast('설정을 삭제했습니다.');
+    }
+
+    async function deleteTimeline(id) {
+      if (state.online) await callApi('DELETE', `/api/timeline/${id}`);
+      state.timeline = state.timeline.filter(t => t.id !== id);
+      renderWikiPage();
+      showToast('연표 사건을 삭제했습니다.');
+    }
+
+    document.getElementById('btn-open-entity-modal').addEventListener('click', () => document.getElementById('entity-modal').classList.remove('hidden'));
+    document.getElementById('btn-open-timeline-modal').addEventListener('click', () => document.getElementById('timeline-modal').classList.remove('hidden'));
+    function closeModals() {
+      document.getElementById('entity-modal').classList.add('hidden');
+      document.getElementById('timeline-modal').classList.add('hidden');
+    }
+
+    document.getElementById('entity-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        novel_id: 1,
+        category: document.getElementById('ent-cat').value,
+        name: document.getElementById('ent-name').value.trim(),
+        subtitle: document.getElementById('ent-sub').value.trim(),
+        description: document.getElementById('ent-desc').value.trim()
+      };
+      let created = null;
+      if (state.online) {
+        const res = await callApi('POST', '/api/entities', payload);
+        if (res.ok && res.data.entity) created = res.data.entity;
+      }
+      if (!created) created = { id: Date.now(), ...payload };
+      state.entities.push(created);
+      e.target.reset();
+      closeModals();
+      renderWikiPage();
+      updateCountsAndQuickWiki();
+      showToast('새 설정을 추가했습니다.');
+    });
+
+    document.getElementById('timeline-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        novel_id: 1,
+        episode_ref: document.getElementById('tl-ep').value.trim(),
+        era_label: document.getElementById('tl-era').value.trim(),
+        title: document.getElementById('tl-title').value.trim(),
+        description: document.getElementById('tl-desc').value.trim(),
+        sort_order: state.timeline.length + 1
+      };
+      let created = null;
+      if (state.online) {
+        const res = await callApi('POST', '/api/timeline', payload);
+        if (res.ok && res.data.event) created = res.data.event;
+      }
+      if (!created) created = { id: Date.now(), ...payload };
+      state.timeline.push(created);
+      e.target.reset();
+      closeModals();
+      renderWikiPage();
+      showToast('연표 사건을 추가했습니다.');
+    });
+
+    // =========================================================================
+    // Admin Access Control (/admin + 403 Handling)
+    // =========================================================================
+    document.getElementById('admin-auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('admin-email-input').value.trim();
+      const box403 = document.getElementById('admin-403-box');
+      const boxOk = document.getElementById('admin-content-box');
+      box403.classList.add('hidden');
+      boxOk.classList.add('hidden');
+
+      const res = await callApi('GET', `/api/admin/dashboard?email=${encodeURIComponent(email)}`, null, { 'X-Admin-Email': email });
+      if (res.ok && res.data && res.data.metrics) {
+        const m = res.data.metrics;
+        document.getElementById('adm-total-calls').textContent = m.total_ai_calls;
+        document.getElementById('adm-blocked-calls').textContent = m.guardrail_blocked;
+        document.getElementById('adm-avg-latency').textContent = `${m.avg_latency_ms} ms`;
+        document.getElementById('adm-db-mode').textContent = `${m.db_mode} / ${m.ai_configured ? 'Gemini ON' : 'Fallback'}`;
+        document.getElementById('admin-logs-tbody').innerHTML = (res.data.logs || []).map(l => `
+          <tr>
+            <td class="tnum">${escapeHtml(l.action_type)}</td>
+            <td>${escapeHtml(l.prompt_preview)}</td>
+            <td>${escapeHtml(l.response_preview)}</td>
+            <td><span class="badge ${l.guardrail_triggered ? 'badge-warning' : 'badge-success'}">${l.guardrail_triggered ? '차단됨' : '정상'}</span></td>
+            <td class="tnum">${l.context_entity_count}</td>
+            <td class="tnum">${l.latency_ms}</td>
+          </tr>`).join('');
+        boxOk.classList.remove('hidden');
+      } else {
+        const detail = res.data && res.data.detail && res.data.detail.message
+          ? res.data.detail.message
+          : '접근 권한이 없습니다. 승인된 관리자 계정(ADMIN_EMAIL)으로만 접근할 수 있습니다.';
+        document.getElementById('admin-403-msg').textContent = detail;
+        box403.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('btn-redirect-home').addEventListener('click', () => switchPage('editor'));
+
+    // =========================================================================
+    // Navigation & Events
+    // =========================================================================
+    function switchPage(page) {
+      ['editor', 'wiki', 'admin'].forEach(p => {
+        document.getElementById(`page-${p}`).classList.toggle('hidden', p !== page);
+      });
+      document.querySelectorAll('.top-tab').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      document.getElementById('left-drawer').classList.remove('mobile-open');
+      document.getElementById('right-drawer').classList.remove('mobile-open');
+    }
+
+    document.querySelectorAll('.top-tab').forEach(b => b.addEventListener('click', () => switchPage(b.dataset.page)));
+
+    document.querySelectorAll('.m-nav-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.m-nav-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        const mode = b.dataset.mnav;
+        if (mode === 'write') {
+          switchPage('editor');
+        } else if (mode === 'left') {
+          switchPage('editor');
+          document.getElementById('left-drawer').classList.add('mobile-open');
+        } else if (mode === 'right') {
+          switchPage('editor');
+          document.getElementById('right-drawer').classList.add('mobile-open');
+        } else if (mode === 'wiki') {
+          const isWiki = !document.getElementById('page-wiki').classList.contains('hidden');
+          switchPage(isWiki ? 'admin' : 'wiki');
+        }
+      });
+    });
+
+    document.querySelectorAll('#quick-wiki-chips .chip').forEach(c => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#quick-wiki-chips .chip').forEach(x => x.classList.remove('active'));
+        c.classList.add('active');
+        state.quickCat = c.dataset.cat;
+        updateCountsAndQuickWiki();
+      });
+    });
+
+    document.querySelectorAll('#wiki-filter-chips .chip').forEach(c => {
+      c.addEventListener('click', () => {
+        document.querySelectorAll('#wiki-filter-chips .chip').forEach(x => x.classList.remove('active'));
+        c.classList.add('active');
+        state.wikiCat = c.dataset.wcat;
+        renderWikiPage();
+      });
+    });
+
+    document.getElementById('manuscript-input').addEventListener('input', () => {
+      updateCountsAndQuickWiki();
+      scheduleAutosave();
+    });
+    document.getElementById('ep-title-input').addEventListener('input', scheduleAutosave);
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
