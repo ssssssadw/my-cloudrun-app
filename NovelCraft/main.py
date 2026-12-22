@@ -129,6 +129,20 @@ class TimelineUpdate(BaseModel):
     sort_order: Optional[int] = None
 
 
+class EpisodeLogCreate(BaseModel):
+    novel_id: int = 1
+    subchapter_id: int
+    episode_label: str = Field(default="", max_length=120)
+    log_date: str = ""
+    content: str = Field(min_length=1)
+
+
+class EpisodeLogUpdate(BaseModel):
+    episode_label: Optional[str] = None
+    log_date: Optional[str] = None
+    content: Optional[str] = None
+
+
 class ContextMatchRequest(BaseModel):
     novel_id: int = 1
     content: str = ""
@@ -362,6 +376,18 @@ class Store:
             {"id": 1, "novel_id": 1, "episode_ref": "12화", "era_label": "제국력 412년 겨울", "title": "북부 변경의 각성과 아카데미 입학", "description": "강시우가 북부 변경 백작가에서 냉기 마검술을 각성하고 제국 아카데미에 입학.", "sort_order": 1, "created_at": ts},
             {"id": 2, "novel_id": 1, "episode_ref": "33화", "era_label": "제국력 413년 봄", "title": "카르밀라 마탑주와의 비밀 계약", "description": "강시우가 카르밀라 마탑주로부터 지하 서고 열쇠를 건네받으며 자정까지 기한부 계약 체결.", "sort_order": 2, "created_at": ts},
             {"id": 3, "novel_id": 1, "episode_ref": "34화", "era_label": "제국력 413년 봄 (현재)", "title": "북부 아르카나 마탑 결계 균열 사건", "description": "강시우와 이서연이 황실 기사단의 감시를 피해 마탑 지하 서고의 균열에 도달.", "sort_order": 3, "created_at": ts},
+        ]
+        self.episode_logs: List[Dict[str, Any]] = [
+            {
+                "id": 1,
+                "novel_id": 1,
+                "subchapter_id": 2,
+                "episode_label": "33화",
+                "log_date": "2026-12-22",
+                "content": "[사건 요약] 카르밀라 마탑주와 자정 기한부 비밀 계약을 체결하고 지하 서고 열쇠 확보.\n[바뀐 관계] 강시우 ↔ 카르밀라: 경계 → 임시 비밀 계약 관계\n[남은 떡밥] 마탑 지하 3층 봉인진의 진짜 주인, 황실 기사단의 내통자 여부",
+                "created_at": ts,
+                "updated_at": ts,
+            }
         ]
         self.ai_logs: List[Dict[str, Any]] = [
             {
@@ -647,6 +673,47 @@ class Store:
         self.timeline_events = [t for t in self.timeline_events if t["id"] != event_id]
         return len(self.timeline_events) < before
 
+    # --- Episode Logs (회차 로그) ---
+    def list_episode_logs(self, subchapter_id: Optional[int] = None) -> List[Dict[str, Any]]:
+        params: Dict[str, Any] = {"order": "id.desc"}
+        if subchapter_id is not None:
+            params["subchapter_id"] = f"eq.{subchapter_id}"
+        sb = self._sb_request("GET", "episode_logs", params=params)
+        if sb is not None and len(sb) > 0:
+            return sb
+        items = self.episode_logs if subchapter_id is None else [x for x in self.episode_logs if x["subchapter_id"] == subchapter_id]
+        return sorted(items, key=lambda x: x["id"], reverse=True)
+
+    def create_episode_log(self, data: EpisodeLogCreate) -> Dict[str, Any]:
+        payload = {**data.model_dump(), "created_at": now_iso(), "updated_at": now_iso()}
+        sb = self._sb_request("POST", "episode_logs", payload=payload)
+        if sb:
+            return sb[0]
+        new_id = max((x["id"] for x in self.episode_logs), default=0) + 1
+        item = {"id": new_id, **payload}
+        self.episode_logs.insert(0, item)
+        return item
+
+    def update_episode_log(self, log_id: int, data: EpisodeLogUpdate) -> Optional[Dict[str, Any]]:
+        patch = {k: v for k, v in data.model_dump().items() if v is not None}
+        patch["updated_at"] = now_iso()
+        sb = self._sb_request("PATCH", "episode_logs", params={"id": f"eq.{log_id}"}, payload=patch)
+        if sb:
+            return sb[0]
+        for item in self.episode_logs:
+            if item["id"] == log_id:
+                item.update(patch)
+                return item
+        return None
+
+    def delete_episode_log(self, log_id: int) -> bool:
+        sb = self._sb_request("DELETE", "episode_logs", params={"id": f"eq.{log_id}"})
+        if sb is not None:
+            return True
+        before = len(self.episode_logs)
+        self.episode_logs = [x for x in self.episode_logs if x["id"] != log_id]
+        return len(self.episode_logs) < before
+
     # --- AI Logs ---
     def add_ai_log(self, log_entry: Dict[str, Any]) -> Dict[str, Any]:
         payload = {**log_entry, "created_at": now_iso()}
@@ -804,6 +871,7 @@ def bootstrap(novel_id: int = 1):
         "entities": store.list_entities(novel_id),
         "relations": store.list_relations(novel_id),
         "timeline": store.list_timeline(novel_id),
+        "episode_logs": store.list_episode_logs(),
         "ai_configured": bool(GEMINI_API_KEY),
     }
 
@@ -975,6 +1043,34 @@ def del_timeline(event_id: int):
     if not store.delete_timeline(event_id):
         raise HTTPException(status_code=404, detail="연표 사건을 찾을 수 없습니다.")
     return {"status": "success", "deleted_id": event_id}
+
+
+# ============================================================================
+# Routes — Episode Logs (소목차별 회차 로그 CRUD)
+# ============================================================================
+@app.get("/api/episode-logs")
+def get_episode_logs(subchapter_id: Optional[int] = None):
+    return {"status": "success", "episode_logs": store.list_episode_logs(subchapter_id)}
+
+
+@app.post("/api/episode-logs")
+def post_episode_log(req: EpisodeLogCreate):
+    return {"status": "success", "log": store.create_episode_log(req)}
+
+
+@app.put("/api/episode-logs/{log_id}")
+def put_episode_log(log_id: int, req: EpisodeLogUpdate):
+    item = store.update_episode_log(log_id, req)
+    if not item:
+        raise HTTPException(status_code=404, detail="회차 로그를 찾을 수 없습니다.")
+    return {"status": "success", "log": item}
+
+
+@app.delete("/api/episode-logs/{log_id}")
+def del_episode_log(log_id: int):
+    if not store.delete_episode_log(log_id):
+        raise HTTPException(status_code=404, detail="회차 로그를 찾을 수 없습니다.")
+    return {"status": "success", "deleted_id": log_id}
 
 
 # ============================================================================
