@@ -292,6 +292,13 @@
       border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container);
     }
 
+    .world-map-pre {
+      margin: 0; padding: 16px; border-radius: var(--radius);
+      background: #F8FAFC; border: 1px solid var(--border);
+      font-family: var(--font-mono); font-size: 13px; line-height: 1.75;
+      color: var(--text); overflow-x: auto; white-space: pre;
+    }
+
     /* Admin Table */
     .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--bg); }
     table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
@@ -516,10 +523,26 @@
         <button class="chip" data-wcat="인물">인물</button>
         <button class="chip" data-wcat="세력">세력</button>
         <button class="chip" data-wcat="상태창/스킬">상태창/스킬</button>
-        <button class="chip" data-wcat="지명">지명</button>
       </div>
 
       <div id="wiki-card-grid" class="wiki-grid"></div>
+
+      <!-- 세계관 지도 (물리 지도 + 권력/동선 지도) 전용 섹션 -->
+      <div class="card" style="gap:12px;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <div>
+            <h3 class="card-title" style="font-size:16px; display:flex; align-items:center; gap:6px;">
+              <span class="material-symbols-outlined" style="color:var(--primary);">map</span>세계관 지도 (물리 지도 + 권력/동선 지도)
+            </h3>
+            <p class="card-sub" style="margin-top:2px;">지명(거점·구역 핀)과 연결 동선을 추가하면 아래 텍스트 동선 지도에 실시간 반영됩니다.</p>
+          </div>
+          <button id="btn-open-location-modal" class="btn btn-primary btn-sm" type="button"><span class="material-symbols-outlined">add_location_alt</span>지명 추가</button>
+        </div>
+
+        <pre id="world-map-ascii" class="world-map-pre">등록된 지명이 없습니다.</pre>
+
+        <div id="world-map-pins" class="wiki-grid"></div>
+      </div>
 
       <div class="card">
         <h3 class="card-title" style="margin-bottom:6px;">인물 간 관계도 요약</h3>
@@ -589,15 +612,37 @@
     <button class="m-nav-btn" data-mnav="wiki"><span class="material-symbols-outlined">hub</span>위키/관리</button>
   </nav>
 
-  <!-- Modal: Add/Edit Entity -->
+  <!-- Modal: Add/Edit Entity (지명 제외: 지명은 세계관 지도에서 관리) -->
   <div id="entity-modal" class="modal-backdrop hidden">
     <form id="entity-form" class="modal">
       <div class="section-head"><span id="entity-modal-title" style="font-size:16px;">새 설정 위키 추가</span><button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button></div>
-      <select id="ent-cat" class="input"><option value="세계관">세계관</option><option value="인물">인물</option><option value="세력">세력</option><option value="상태창/스킬">상태창/스킬</option><option value="지명">지명</option></select>
+      <select id="ent-cat" class="input"><option value="세계관">세계관</option><option value="인물">인물</option><option value="세력">세력</option><option value="상태창/스킬">상태창/스킬</option></select>
       <input id="ent-name" class="input" type="text" placeholder="이름 (예: 마나 서클 체계 / 강시우)" required />
       <input id="ent-sub" class="input" type="text" placeholder="부제/역할 (예: 핵심 마법 법칙 / 주인공)" />
       <textarea id="ent-desc" class="input" style="min-height:200px; padding:10px; line-height:1.55; resize:vertical;" placeholder="상세 설정 설명" required></textarea>
       <button id="entity-modal-submit" class="btn btn-primary" type="submit">저장</button>
+    </form>
+  </div>
+
+  <!-- Modal: Add/Edit Location (세계관 지도 지명 추가/수정) -->
+  <div id="location-modal" class="modal-backdrop hidden">
+    <form id="location-form" class="modal" style="max-width:540px; max-height:90vh; overflow-y:auto;">
+      <div class="section-head"><span id="location-modal-title" style="font-size:16px;">세계관 지도 — 지명 추가</span><button type="button" class="btn btn-sm" onclick="closeModals()">닫기</button></div>
+      <input id="loc-name" class="input" type="text" placeholder="지명 이름 (예: 국경 요새, 자유항)" required />
+      <select id="loc-pin-type" class="input">
+        <option value="수도/중추 구역">수도/중추 구역 — 규율·체면·정치적 후폭풍</option>
+        <option value="경계/국경 지대">경계/국경 지대 — 밀수·용병·도피·수련지</option>
+        <option value="특수 구역(던전·아카데미·폐허)">특수 구역(던전·아카데미·폐허) — 규칙이 비틀린 공간</option>
+        <option value="물류 허브(항구·교차로·역참)">물류 허브(항구·교차로·역참) — 정보·물자·복선 회수</option>
+      </select>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <select id="loc-from" class="input" aria-label="연결 출발 지명">
+          <option value="">(최상위 거점 — 연결 없음)</option>
+        </select>
+        <input id="loc-route" class="input" type="text" placeholder="동선/경로 (예: 정규 도로: 검문 엄격)" />
+      </div>
+      <textarea id="loc-desc" class="input" style="min-height:200px; padding:10px; line-height:1.55; resize:vertical;" placeholder="이동 시간과 비용, 병목 지점, 환경 페널티, 정보 전파 속도" required></textarea>
+      <button id="location-modal-submit" class="btn btn-primary" type="submit">지명 저장</button>
     </form>
   </div>
 
@@ -720,7 +765,10 @@
         { id: 3, novel_id: 1, category: '인물', name: '카르밀라', subtitle: '아르카나 마탑주 · 7서클 대마법사', description: '제국 최고 마법 연구 기관의 수장. 33화에서 강시우와 비밀 계약 체결.' },
         { id: 4, novel_id: 1, category: '상태창/스킬', name: '만년빙결검', subtitle: 'S급 고유기 · 마나 소모 40%', description: '반경 15m 내 적의 이동 속도를 70% 감소시킨다.' },
         { id: 5, novel_id: 1, category: '세력', name: '제국 황실 기사단', subtitle: '제국 수도 치안·감찰 세력', description: '마탑 지하 서고의 고대 유물 유출을 경계하는 황실 정예 기사단.' },
-        { id: 6, novel_id: 1, category: '지명', name: '아르카나 마탑', subtitle: '제국 수도 중앙구', description: '7서클 대마법사들이 상주하는 제국 최고 마법 연구 기관.' }
+        { id: 6, novel_id: 1, category: '지명', name: '제국 수도', subtitle: '수도/중추 구역', description: '[이동 시간과 비용] 마차 기준 인접 국경까지 3일.\n[병목 지점] 4대 성문 검문소 및 통행증 필수.\n[환경 페널티] 마력 감지 결계 상시 작동.\n[정보 전파 속도] 황실 신문·마도통신으로 반나절 내 확산.', attributes: { pin_type: '수도/중추 구역', connected_from: '', route_label: '' } },
+        { id: 7, novel_id: 1, category: '지명', name: '아르카나 마탑', subtitle: '특수 구역(던전·아카데미·폐허)', description: '[이동 시간과 비용] 수도 중앙구에서 도보 20분.\n[병목 지점] 1층 마력 인증 게이트 및 지하 3층 봉인 철문.\n[환경 페널티] 고농도 마나로 3서클 이하 역류 위험.\n[정보 전파 속도] 내부 결계 차단으로 외부 통신 불가.', attributes: { pin_type: '특수 구역(던전·아카데미·폐허)', connected_from: '제국 수도', route_label: '수도 중앙대로: 검문 엄격' } },
+        { id: 8, novel_id: 1, category: '지명', name: '북부 국경 요새', subtitle: '경계/국경 지대', description: '[이동 시간과 비용] 수도에서 정규 도로 3일, 산악 우회 5일.\n[병목 지점] 흑철 관문과 빙하 협곡 외길.\n[환경 페널티] 혹한 기후로 화염 속성 마나 소모 1.5배.\n[정보 전파 속도] 전령 기마 2일, 눈보라 시 두절.', attributes: { pin_type: '경계/국경 지대', connected_from: '제국 수도', route_label: '정규 도로: 빠르지만 검문 엄격' } },
+        { id: 9, novel_id: 1, category: '지명', name: '자유항', subtitle: '물류 허브(항구·교차로·역참)', description: '[이동 시간과 비용] 산맥 고개 우회로 4일, 야간 밀수선 1일.\n[병목 지점] 남부 부두 세관 및 길드 검역소.\n[환경 페널티] 잦은 해무로 원거리 시야 확보 불리.\n[정보 전파 속도] 상단 소문 빠르나 진위 혼재.', attributes: { pin_type: '물류 허브(항구·교차로·역참)', connected_from: '제국 수도', route_label: '산맥 고개: 험하지만 감시 사각' } }
       ],
       relations: [
         { id: 1, novel_id: 1, source_entity_id: 1, target_entity_id: 2, relation_type: '신뢰/조력', description: '지하 서고 동행 파트너' },
@@ -1375,8 +1423,11 @@
       }).join('');
 
       const novelEntities = state.entities.filter(e => (e.novel_id || 1) === state.activeNovelId);
+      const generalEntities = novelEntities.filter(e => e.category !== '지명');
+      const locationEntities = novelEntities.filter(e => e.category === '지명');
+
       const grid = document.getElementById('wiki-card-grid');
-      const filtered = novelEntities.filter(e => state.wikiCat === '전체' || e.category === state.wikiCat);
+      const filtered = generalEntities.filter(e => state.wikiCat === '전체' || e.category === state.wikiCat);
       if (!filtered.length) {
         grid.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center;"><p class="card-sub">이 작품 폴더에 등록된 설정이 없습니다. [새 설정 추가] 버튼으로 추가해 보세요.</p></div>`;
       } else {
@@ -1395,6 +1446,8 @@
             <p class="card-body" style="white-space:pre-wrap;">${escapeHtml(e.description)}</p>
           </article>`).join('');
       }
+
+      renderWorldMapSection(locationEntities);
 
       const entMap = Object.fromEntries(novelEntities.map(e => [e.id, e.name]));
       const novelRelations = state.relations.filter(r => (r.novel_id || 1) === state.activeNovelId);
@@ -1419,6 +1472,179 @@
           </div>`).join('')
         : '<div class="card"><p class="card-sub">이 작품 폴더에 등록된 연표 사건이 없습니다.</p></div>';
     }
+
+    // =========================================================================
+    // 세계관 지도 (텍스트 핀 + 동선/영향력 지도 시각화 & 지명 CRUD)
+    // =========================================================================
+    let editingLocationId = null;
+    const LOCATION_DESC_TEMPLATE = [
+      '[이동 시간과 비용] "어제까지 수도에 있던 인물이 오늘 국경에서 난입" 같은 전개를 막으려면 기본 이동 기준을 적어두세요.',
+      '',
+      '[병목 지점] 다리, 관문, 항구, 통행증 등 누군가 막을 수 있는 길목이 있어야 매복·협상·우회 작전이 나옵니다.',
+      '',
+      '[환경 페널티] 기후·마나 농도·전염병·지형 때문에 특정 무기나 세력이 불리해지는 구간을 두세요.',
+      '',
+      '[정보 전파 속도] 편지·전령·마도통신의 한계를 정해 두면 착각계·오해 서사의 타이밍이 정확해집니다.'
+    ].join('\n');
+
+    function buildWorldMapAscii(locs) {
+      if (!locs.length) return '등록된 지명이 없습니다. 우측 상단 [지명 추가] 버튼으로 거점 핀과 동선을 추가해 보세요.';
+      const nameSet = new Set(locs.map(l => l.name));
+      const childrenMap = {};
+      const roots = [];
+
+      locs.forEach(l => {
+        const attrs = l.attributes || {};
+        const from = (attrs.connected_from || '').trim();
+        if (from && nameSet.has(from) && from !== l.name) {
+          if (!childrenMap[from]) childrenMap[from] = [];
+          childrenMap[from].push(l);
+        } else {
+          roots.push(l);
+        }
+      });
+
+      const lines = [];
+      const visited = new Set();
+
+      function walk(node, prefix, isLast, isRoot) {
+        if (visited.has(node.name)) return;
+        visited.add(node.name);
+        const attrs = node.attributes || {};
+        const pin = attrs.pin_type || node.subtitle || '거점';
+        const route = (attrs.route_label || '').trim();
+
+        if (isRoot) {
+          lines.push(`[${node.name}]  ‹${pin}›`);
+        } else {
+          const branch = isLast ? '└──' : '├──';
+          const edgeTxt = route ? `(${route})──▶ ` : '──▶ ';
+          lines.push(`${prefix}${branch}${edgeTxt}[${node.name}]  ‹${pin}›`);
+        }
+
+        const kids = childrenMap[node.name] || [];
+        const nextPrefix = isRoot ? '  ' : (prefix + (isLast ? '    ' : '│   '));
+        kids.forEach((child, idx) => {
+          walk(child, nextPrefix, idx === kids.length - 1, false);
+        });
+      }
+
+      roots.forEach((r, idx) => {
+        if (idx > 0) lines.push('');
+        walk(r, '', true, true);
+      });
+
+      // 혹시 순환 참조로 누락된 지명이 있으면 하단에 독립 표시
+      locs.forEach(l => {
+        if (!visited.has(l.name)) {
+          lines.push('');
+          walk(l, '', true, true);
+        }
+      });
+
+      return lines.join('\n');
+    }
+
+    function renderWorldMapSection(locs) {
+      document.getElementById('world-map-ascii').textContent = buildWorldMapAscii(locs);
+      const pinsBox = document.getElementById('world-map-pins');
+      if (!locs.length) {
+        pinsBox.innerHTML = `<div class="card" style="grid-column:1/-1; text-align:center;"><p class="card-sub">등록된 지명 핀이 없습니다.</p></div>`;
+        return;
+      }
+      pinsBox.innerHTML = locs.map(l => {
+        const attrs = l.attributes || {};
+        const pin = attrs.pin_type || l.subtitle || '거점';
+        const from = attrs.connected_from || '';
+        const route = attrs.route_label || '';
+        const routeLine = from
+          ? `<div style="font-size:11.5px; color:var(--primary); font-weight:600;">${escapeHtml(from)} ──${route ? `(${escapeHtml(route)})` : ''}──▶ ${escapeHtml(l.name)}</div>`
+          : `<div style="font-size:11.5px; color:var(--text-muted);">최상위 거점 핀</div>`;
+        return `<article class="card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+            <div style="min-width:0; flex:1;">
+              <h4 class="card-title">${escapeHtml(l.name)}</h4>
+              <p class="card-sub">${escapeHtml(pin)}</p>
+            </div>
+            <div style="display:flex; gap:4px; flex-shrink:0;">
+              <button type="button" class="btn btn-sm btn-soft" onclick="openEditLocation(${l.id})">수정</button>
+              <button type="button" class="btn btn-sm btn-danger" onclick="deleteEntity(${l.id})">삭제</button>
+            </div>
+          </div>
+          ${routeLine}
+          <p class="card-body" style="white-space:pre-wrap;">${escapeHtml(l.description)}</p>
+        </article>`;
+      }).join('');
+    }
+
+    function populateLocationFromSelect(excludeName) {
+      const sel = document.getElementById('loc-from');
+      const locs = state.entities.filter(e => (e.novel_id || 1) === state.activeNovelId && e.category === '지명' && e.name !== excludeName);
+      sel.innerHTML = '<option value="">(최상위 거점 — 연결 없음)</option>' +
+        locs.map(l => `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)}에서 연결</option>`).join('');
+    }
+
+    document.getElementById('btn-open-location-modal').addEventListener('click', () => {
+      editingLocationId = null;
+      document.getElementById('location-form').reset();
+      document.getElementById('location-modal-title').textContent = '세계관 지도 — 지명 추가';
+      document.getElementById('location-modal-submit').textContent = '지명 저장';
+      populateLocationFromSelect('');
+      document.getElementById('loc-desc').value = LOCATION_DESC_TEMPLATE;
+      document.getElementById('location-modal').classList.remove('hidden');
+    });
+
+    function openEditLocation(id) {
+      const loc = state.entities.find(e => e.id === id);
+      if (!loc) return;
+      editingLocationId = id;
+      const attrs = loc.attributes || {};
+      document.getElementById('location-modal-title').textContent = '세계관 지도 — 지명 수정';
+      document.getElementById('location-modal-submit').textContent = '수정 저장';
+      document.getElementById('loc-name').value = loc.name || '';
+      document.getElementById('loc-pin-type').value = attrs.pin_type || loc.subtitle || '수도/중추 구역';
+      populateLocationFromSelect(loc.name);
+      document.getElementById('loc-from').value = attrs.connected_from || '';
+      document.getElementById('loc-route').value = attrs.route_label || '';
+      document.getElementById('loc-desc').value = loc.description || '';
+      document.getElementById('location-modal').classList.remove('hidden');
+    }
+
+    document.getElementById('location-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const pinType = document.getElementById('loc-pin-type').value;
+      const payload = {
+        novel_id: state.activeNovelId || 1,
+        category: '지명',
+        name: document.getElementById('loc-name').value.trim(),
+        subtitle: pinType,
+        description: document.getElementById('loc-desc').value.trim(),
+        attributes: {
+          pin_type: pinType,
+          connected_from: document.getElementById('loc-from').value,
+          route_label: document.getElementById('loc-route').value.trim()
+        }
+      };
+      if (editingLocationId !== null) {
+        const target = state.entities.find(x => x.id === editingLocationId);
+        if (target) Object.assign(target, payload);
+        if (state.online) await callApi('PUT', `/api/entities/${editingLocationId}`, payload);
+        showToast('지명 정보를 수정했습니다.');
+      } else {
+        let created = null;
+        if (state.online) {
+          const res = await callApi('POST', '/api/entities', payload);
+          if (res.ok && res.data.entity) created = res.data.entity;
+        }
+        if (!created) created = { id: Date.now(), ...payload };
+        state.entities.push(created);
+        showToast(`지명 '${payload.name}'을(를) 세계관 지도에 추가했습니다.`);
+      }
+      e.target.reset();
+      closeModals();
+      renderWikiPage();
+      updateCountsAndQuickWiki();
+    });
 
     function openEditEntity(id) {
       const ent = state.entities.find(e => e.id === id);
@@ -1641,11 +1867,13 @@
 
     function closeModals() {
       document.getElementById('entity-modal').classList.add('hidden');
+      document.getElementById('location-modal').classList.add('hidden');
       document.getElementById('timeline-modal').classList.add('hidden');
       document.getElementById('name-modal').classList.add('hidden');
       document.getElementById('confirm-modal').classList.add('hidden');
       document.getElementById('episode-log-modal').classList.add('hidden');
       editingEntityId = null;
+      editingLocationId = null;
       editingTimelineId = null;
       editingLogId = null;
       nameModalCallback = null;
@@ -1804,6 +2032,14 @@
         `============================================================`,
         ''
       ];
+
+      const locationEntities = novelEntities.filter(e => e.category === '지명');
+      if (locationEntities.length) {
+        lines.push(`■ [세계관 지도 — 텍스트 동선·영향력 지도]`);
+        lines.push(`------------------------------------------------------------`);
+        lines.push(buildWorldMapAscii(locationEntities));
+        lines.push('');
+      }
 
       categories.forEach(cat => {
         const items = novelEntities.filter(e => e.category === cat);
